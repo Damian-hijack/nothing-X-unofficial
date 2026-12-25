@@ -1,0 +1,36 @@
+{
+  "id": "cmf_buds_pro_2_custom_example",
+  "modelCode": "B187",
+  "displayName": "CMF Buds Pro 2 (B187)",
+  "brand": "Cmf",
+  "formFactor": "InEarTws",
+  "eqSystem": "ListeningMode",
+  "colorVariants": ["Dark Grey", "Light Grey", "Orange", "Blue"],
+  "namePatterns": ["cmf buds pro 2"],
+  "extraModelCodes": ["B172"],
+  "presets": [
+    { "index": 0, "name": "Dirac Opteo", "usesDirac": true },
+    { "index": 1, "name": "Rock", "usesDirac": false },
+    { "index": 2, "name": "Electronic", "usesDirac": false },
+    { "index": 3, "name": "Pop", "usesDirac": false },
+    { "index": 4, "name": "Enhance Vocals", "usesDirac": false },
+    { "index": 5, "name": "Classical", "usesDirac": false },
+    { "index": 6, "name": "Custom", "usesDirac": false }
+  ],
+  "features": {
+    "anc": true,
+    "adaptiveAnc": true,
+    "customEq": true,
+    "bassEnhance": true,
+    "spatialAudio": true,
+    "dualConnection": true,
+    "inEarDetection": true,
+    "lowLatency": true,
+    "smartDial": true,
+    "findMyDevice": true,
+    "gesturesRead": true,
+    "hasDirac": true
+  },
+  "verificationStatus": "Example override (copy to %LocalAppData%\\NothingX\\profiles\\)",
+  "notes": "Demonstrates user-pluggable JSON model profile format inspired by ezvk/nadamas."
+}

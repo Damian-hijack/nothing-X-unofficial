@@ -1,0 +1,46 @@
+name: Build Nothing X for Windows
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Run unit tests
+        run: dotnet test src/NothingX.Tests/NothingX.Tests.csproj -c Release --verbosity normal
+
+  build-windows:
+    needs: test-core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+      - name: Build Portable & Standalone Installer
+        shell: pwsh
+        run: |
+          $env:Path += ";C:\Program Files (x86)\NSIS"
+          ./scripts/build-windows.ps1 -SkipTests
+      - name: Upload Windows Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NothingX-Windows-x64
+          path: |
+            dist/windows/NothingX-Portable-win-x64.exe
+            dist/windows/NothingX-Portable-win-x64.zip
+            dist/windows/NothingX-Portable-win-x64-lite.zip
+            dist/windows/NothingX-Setup-win-x64.exe
+            dist/windows/NothingX-Setup-win-x64-lite.exe
+            dist/windows/SHA256SUMS.txt

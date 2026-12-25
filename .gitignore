@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+dist/
+out/
+
+# Runtime / user data
+data/
+*.log
+
+# Visual Studio / IDEs
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+
+# OS / temp
+Thumbs.db
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/

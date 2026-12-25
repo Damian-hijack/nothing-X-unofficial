@@ -1,0 +1,17 @@
+GNU AFFERO GENERAL PUBLIC LICENSE
+Version 3, 19 November 2007
+
+This project ("Nothing X for Windows - Unofficial") is licensed under the
+GNU Affero General Public License v3.0 (AGPL-3.0), consistent with upstream
+community protocol research from radiance-project/ear-web and DaanHessen/earctl.
+
+Full license text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+Upstream Acknowledgements:
+- radiance-project/ear-web (AGPL-3.0)
+- DaanHessen/earctl (AGPL-3.0)
+- maniacx/BudsLink (GPL-3.0)
+- ezvk/nadamas (MIT)
+- Vadim-Karpenko/ear-tray
+- MR-1124/Nothing-Ear-PC
+- Zyrecx/noctalia-plugins

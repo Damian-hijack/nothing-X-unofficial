@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NothingX.App/NothingX.App.csproj" />
+    <Project Path="src/NothingX.Bluetooth.Windows/NothingX.Bluetooth.Windows.csproj" />
+    <Project Path="src/NothingX.Core/NothingX.Core.csproj" />
+    <Project Path="src/NothingX.Tests/NothingX.Tests.csproj" />
+  </Folder>
+</Solution>

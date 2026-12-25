@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Version>1.2.0</Version>
+    <Product>Nothing X for Windows</Product>
+    <AssemblyName>NothingX</AssemblyName>
+    <RootNamespace>NothingX.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="Assets/app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NothingX.Core\NothingX.Core.csproj" />
+    <ProjectReference Include="..\NothingX.Bluetooth.Windows\NothingX.Bluetooth.Windows.csproj" />
+  </ItemGroup>
+  <!-- Embed WebAssets & dot-matrix font directly inside the EXE for true single-file portability -->
+  <ItemGroup>
+    <EmbeddedResource Include="WebAssets\index.html" LogicalName="WebAssets/index.html" />
+    <EmbeddedResource Include="WebAssets\styles.css" LogicalName="WebAssets/styles.css" />
+    <EmbeddedResource Include="WebAssets\app.js" LogicalName="WebAssets/app.js" />
+    <EmbeddedResource Include="WebAssets\fonts\Doto-Bold.woff2" LogicalName="WebAssets/fonts/Doto-Bold.woff2" />
+    <EmbeddedResource Include="WebAssets\fonts\Doto-OFL.txt" LogicalName="WebAssets/fonts/Doto-OFL.txt" />
+    <EmbeddedResource Include="WebAssets\img\cmf_buds.webp" LogicalName="WebAssets/img/cmf_buds.webp" />
+    <EmbeddedResource Include="WebAssets\img\nothing_ear.webp" LogicalName="WebAssets/img/nothing_ear.webp" />
+    <EmbeddedResource Include="WebAssets\img\headphone.webp" LogicalName="WebAssets/img/headphone.webp" />
+    <EmbeddedResource Include="WebAssets\img\open_ear.webp" LogicalName="WebAssets/img/open_ear.webp" />
+    <EmbeddedResource Include="WebAssets\img\neckband.webp" LogicalName="WebAssets/img/neckband.webp" />
+    <EmbeddedResource Include="WebAssets\img\cmf_buds_light.webp" LogicalName="WebAssets/img/cmf_buds_light.webp" />
+    <EmbeddedResource Include="WebAssets\img\nothing_ear_light.webp" LogicalName="WebAssets/img/nothing_ear_light.webp" />
+    <EmbeddedResource Include="WebAssets\img\headphone_light.webp" LogicalName="WebAssets/img/headphone_light.webp" />
+    <EmbeddedResource Include="WebAssets\img\open_ear_light.webp" LogicalName="WebAssets/img/open_ear_light.webp" />
+    <EmbeddedResource Include="WebAssets\img\neckband_light.webp" LogicalName="WebAssets/img/neckband_light.webp" />
+  </ItemGroup>
+</Project>
