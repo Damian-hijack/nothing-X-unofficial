@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     private static string ResolveAppVersion()
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        return v is null ? "1.3.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        return v is null ? "1.3.1" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
     private void UpdateWindowFrameForState()

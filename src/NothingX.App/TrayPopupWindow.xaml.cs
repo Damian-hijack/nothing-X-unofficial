@@ -10,21 +10,18 @@ using NothingX.Core.Protocol;
 using NothingX.Core.Transport;
 using Forms = System.Windows.Forms;
 using WpfBrush = System.Windows.Media.Brush;
+using WpfBrushes = System.Windows.Media.Brushes;
 using WpfButton = System.Windows.Controls.Button;
 using WpfColor = System.Windows.Media.Color;
 using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
-using WpfOrientation = System.Windows.Controls.Orientation;
-using WpfPath = System.Windows.Shapes.Path;
-using WpfPoint = System.Windows.Point;
-using WpfSize = System.Windows.Size;
 
 namespace NothingX.App;
 
 /// <summary>
-/// Frameless, Nothing OS–styled WPF flyout anchored near the Windows System Tray icon.
-/// Supports live Obsidian Dark / Chalk Light theme syncing, dot-matrix typography,
-/// circular battery arc gauges, ANC controls, EQ presets, quick toggles, and Find/Ring.
+/// Frameless, Nothing OS "Glass Bento Stack" (Option 04) WPF flyout anchored near the Windows System Tray.
+/// Uses detached translucent floating islands, split battery bar cards, ANC + EQ cycler,
+/// native animated sliding toggle switches, and live Obsidian Dark / Chalk Light theme syncing.
 /// </summary>
 public partial class TrayPopupWindow : Window
 {
@@ -58,42 +55,37 @@ public partial class TrayPopupWindow : Window
         var res = Resources;
         if (light)
         {
-            SetBrush(res, "BgSurface", 255, 255, 255);
-            SetBrush(res, "BgElevated", 243, 243, 238);
+            SetBrush(res, "IslandBg", 238, 255, 255, 255);      // Frosted chalk glass
+            SetBrush(res, "BgElevated", 230, 241, 241, 236);
             SetBrush(res, "BgHover", 231, 231, 223);
-            SetBrush(res, "LineSubtle", 207, 207, 200);
+            SetBrush(res, "LineSubtle", 207, 207, 199);
             SetBrush(res, "LineStrong", 155, 155, 162);
+            SetBrush(res, "TrackFill", 220, 220, 212);
             SetBrush(res, "InkPrimary", 9, 9, 11);
             SetBrush(res, "InkInverse", 255, 255, 255);
-            SetBrush(res, "InkMuted", 65, 65, 73);
+            SetBrush(res, "InkMuted", 69, 69, 79);
             SetBrush(res, "AccentRed", 215, 25, 33);
             SetBrush(res, "AccentText", 176, 18, 25);
-            SetBrush(res, "AccentSoft", 28, 215, 25, 33);
+            SetBrush(res, "AccentSoft", 30, 215, 25, 33);
             SetBrush(res, "WarnAmber", 138, 86, 0);
-            SetBrush(res, "DotGridColor", 20, 14, 14, 16);
         }
         else
         {
-            SetBrush(res, "BgSurface", 15, 15, 18);
-            SetBrush(res, "BgElevated", 22, 22, 26);
-            SetBrush(res, "BgHover", 30, 30, 35);
-            SetBrush(res, "LineSubtle", 38, 38, 43);
-            SetBrush(res, "LineStrong", 60, 60, 68);
+            SetBrush(res, "IslandBg", 224, 15, 15, 18);         // Smoked obsidian glass
+            SetBrush(res, "BgElevated", 210, 24, 24, 29);
+            SetBrush(res, "BgHover", 38, 38, 46);
+            SetBrush(res, "LineSubtle", 46, 46, 54);
+            SetBrush(res, "LineStrong", 69, 69, 79);
+            SetBrush(res, "TrackFill", 38, 38, 46);
             SetBrush(res, "InkPrimary", 243, 243, 239);
-            SetBrush(res, "InkInverse", 5, 5, 6);
-            SetBrush(res, "InkMuted", 139, 139, 147);
+            SetBrush(res, "InkInverse", 7, 7, 9);
+            SetBrush(res, "InkMuted", 154, 154, 164);
             SetBrush(res, "AccentRed", 215, 25, 33);
-            SetBrush(res, "AccentText", 255, 75, 82);
-            SetBrush(res, "AccentSoft", 36, 215, 25, 33);
+            SetBrush(res, "AccentText", 255, 82, 89);
+            SetBrush(res, "AccentSoft", 42, 215, 25, 33);
             SetBrush(res, "WarnAmber", 229, 169, 34);
-            SetBrush(res, "DotGridColor", 16, 255, 255, 255);
         }
 
-        // Re-render dynamic buttons & gauges using refreshed brushes.
-        if (ShellBorder.Effect is System.Windows.Media.Effects.DropShadowEffect fx)
-        {
-            fx.Opacity = light ? 0.22 : 0.48;
-        }
         UpdateState(_state);
     }
 
@@ -103,41 +95,38 @@ public partial class TrayPopupWindow : Window
         bool connected = state.IsConnected;
 
         HeaderDot.Fill = BrushRes(connected ? "AccentRed" : "LineStrong");
-        HeaderBadge.Text = connected ? "LIVE" : "OFFLINE";
-        HeaderBadge.Foreground = BrushRes(connected ? "AccentText" : "InkMuted");
         RefreshBtn.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        RingBtn.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
 
-        ConnectedCard.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
-        DisconnectedCard.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+        BatteryIslandRow.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        OfflineIsland.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
 
         if (!connected)
         {
+            HeaderMetaText.Text = "Disconnected";
             OfflineStatusText.Text = string.IsNullOrWhiteSpace(state.ConnectionStatus)
                 ? "Pair & connect in Windows Bluetooth"
                 : state.ConnectionStatus;
-            AncSection.Visibility = Visibility.Collapsed;
-            EqSection.Visibility = Visibility.Collapsed;
-            QuickControlsSection.Visibility = Visibility.Collapsed;
+            AncEqIsland.Visibility = Visibility.Collapsed;
+            TogglesIsland.Visibility = Visibility.Collapsed;
             return;
         }
 
-        DeviceNameText.Text = (state.Profile?.DisplayName ?? state.DeviceName ?? "Nothing Audio").ToUpperInvariant();
-        string fw = string.IsNullOrEmpty(state.FirmwareVersion) ? "FW —" : $"FW v{state.FirmwareVersion}";
-        DeviceMetaText.Text = $"{fw} · {(state.Profile?.Brand == DeviceBrand.Cmf ? "CMF BY NOTHING" : "NOTHING AUDIO")}";
-        ModelChipText.Text = string.IsNullOrEmpty(state.ModelCode) ? "AUTO" : state.ModelCode.ToUpperInvariant();
+        string name = state.Profile?.DisplayName ?? state.DeviceName ?? "Nothing Audio";
+        string code = string.IsNullOrEmpty(state.ModelCode) ? "" : $" · {state.ModelCode.ToUpperInvariant()}";
+        HeaderMetaText.Text = $"{name}{code}";
 
-        RenderBatteryRings(state.Battery);
+        RenderBatteryCards(state.Battery);
 
-        // Noise control
+        // Island 3: ANC + EQ Cycler
         bool hasAnc = state.Profile?.Features.Anc != false;
-        AncSection.Visibility = hasAnc ? Visibility.Visible : Visibility.Collapsed;
+        var presets = state.Profile?.Presets;
+        bool hasEq = presets is { Length: > 0 };
+        AncEqIsland.Visibility = (hasAnc || hasEq) ? Visibility.Visible : Visibility.Collapsed;
+
+        AncSegWrap.Visibility = hasAnc ? Visibility.Visible : Visibility.Collapsed;
         if (hasAnc)
         {
-            AncReadoutText.Text = state.AncMode == AncMode.NoiseCancellation
-                ? $"ANC · {state.AncStrength.ToString().ToUpperInvariant()}"
-                : state.AncMode == AncMode.Transparency ? "TRANSPARENCY" : "OFF";
-            AncReadoutText.Foreground = BrushRes(state.AncMode == AncMode.NoiseCancellation ? "AccentText" : "InkMuted");
-
             StyleSegmentBtn(AncOffBtn, state.AncMode == AncMode.Off, isAncRed: false);
             StyleSegmentBtn(AncTranspBtn, state.AncMode == AncMode.Transparency, isAncRed: false);
             StyleSegmentBtn(AncOnBtn, state.AncMode == AncMode.NoiseCancellation, isAncRed: true);
@@ -146,76 +135,59 @@ public partial class TrayPopupWindow : Window
             AncStrengthRow.Visibility = showStrength ? Visibility.Visible : Visibility.Collapsed;
             if (showStrength)
             {
-                StyleChipBtn(StrLowBtn, state.AncStrength == AncStrength.Low, redSoft: true);
-                StyleChipBtn(StrMidBtn, state.AncStrength == AncStrength.Mid, redSoft: true);
-                StyleChipBtn(StrHighBtn, state.AncStrength == AncStrength.High, redSoft: true);
-                StyleChipBtn(StrAutoBtn, state.AncStrength == AncStrength.Adaptive, redSoft: true);
+                StyleChipBtn(StrLowBtn, state.AncStrength == AncStrength.Low);
+                StyleChipBtn(StrMidBtn, state.AncStrength == AncStrength.Mid);
+                StyleChipBtn(StrHighBtn, state.AncStrength == AncStrength.High);
+                StyleChipBtn(StrAutoBtn, state.AncStrength == AncStrength.Adaptive);
             }
-        }
-
-        // EQ presets
-        var presets = state.Profile?.Presets;
-        EqSection.Visibility = presets is { Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
-        if (presets is { Length: > 0 })
-        {
-            var activePreset = presets.FirstOrDefault(p => p.Index == state.EqPresetIndex);
-            EqReadoutText.Text = (activePreset?.Name ?? "CUSTOM").ToUpperInvariant();
-            EqPresetWrap.Children.Clear();
-            foreach (var preset in presets)
-            {
-                bool active = state.EqPresetIndex == preset.Index;
-                var btn = new WpfButton
-                {
-                    Content = preset.Name.ToUpperInvariant(),
-                    Style = (Style)FindResource("PillBtn"),
-                    Padding = new Thickness(9, 4.5, 9, 4.5),
-                    FontSize = 8.5,
-                    Margin = new Thickness(0, 0, 4, 4)
-                };
-                StyleChipBtn(btn, active, redSoft: false);
-                int idx = preset.Index;
-                btn.Click += (_, _) => _ = _session.SetEqPresetAsync(idx);
-                EqPresetWrap.Children.Add(btn);
-            }
-        }
-
-        // Quick controls
-        QuickControlsSection.Visibility = Visibility.Visible;
-        QuickTogglesGrid.Children.Clear();
-
-        AddQuickToggle("LOW LATENCY", state.LowLatencyMode, () => _ = _session.SetLowLatencyAsync(!state.LowLatencyMode));
-        if (state.Profile?.Features.InEarDetection != false)
-        {
-            AddQuickToggle("IN-EAR DETECT", state.InEarDetection, () => _ = _session.SetInEarDetectionAsync(!state.InEarDetection));
-        }
-        if (state.Profile?.Features.SpatialAudio == true)
-        {
-            bool spatialOn = state.SpatialAudioMode != SpatialAudioMode.Off;
-            AddQuickToggle(spatialOn ? "SPATIAL · ON" : "SPATIAL AUDIO", spatialOn,
-                () => _ = _session.SetSpatialAudioAsync(spatialOn ? SpatialAudioMode.Off : SpatialAudioMode.Fixed));
-        }
-        if (state.Profile?.Features.DualConnection == true)
-        {
-            AddQuickToggle("DUAL CONNECT", state.DualConnectionEnabled,
-                () => _ = _session.SetDualConnectionEnabledAsync(!state.DualConnectionEnabled));
-        }
-
-        // Ring row
-        RingRow.Children.Clear();
-        bool isSingleUnit = state.Profile?.FormFactor is FormFactor.OverEar or FormFactor.Neckband;
-        RingRow.Columns = isSingleUnit ? 1 : 2;
-        if (isSingleUnit)
-        {
-            AddRingButton(state.IsRingingHeadphone ? "STOP RING" : "RING HEADPHONES", state.IsRingingHeadphone,
-                () => _ = _session.RingAsync("headphone", !state.IsRingingHeadphone));
         }
         else
         {
-            AddRingButton(state.IsRingingLeft ? "STOP L" : "RING L", state.IsRingingLeft,
-                () => _ = _session.RingAsync("left", !state.IsRingingLeft), new Thickness(0, 0, 2.5, 0));
-            AddRingButton(state.IsRingingRight ? "STOP R" : "RING R", state.IsRingingRight,
-                () => _ = _session.RingAsync("right", !state.IsRingingRight), new Thickness(2.5, 0, 0, 0));
+            AncStrengthRow.Visibility = Visibility.Collapsed;
         }
+
+        EqCycleRow.Visibility = hasEq ? Visibility.Visible : Visibility.Collapsed;
+        EqCycleRow.Margin = hasAnc ? new Thickness(3, 9, 1, 1) : new Thickness(3, 2, 1, 2);
+        if (hasEq)
+        {
+            var currentPreset = presets!.FirstOrDefault(p => p.Index == state.EqPresetIndex);
+            EqCycleBtn.Content = $"{currentPreset?.Name ?? "Custom"} ▸";
+        }
+
+        // Island 4: Sliding Toggle Switch List
+        TogglesIsland.Visibility = Visibility.Visible;
+        SwitchesStack.Children.Clear();
+
+        AddSwitchRow("Low Latency", "Gaming audio sync", state.LowLatencyMode,
+            () => _ = _session.SetLowLatencyAsync(!state.LowLatencyMode), showDivider: false);
+
+        if (state.Profile?.Features.InEarDetection != false)
+        {
+            AddSwitchRow("In-Ear Detection", "Auto pause / resume", state.InEarDetection,
+                () => _ = _session.SetInEarDetectionAsync(!state.InEarDetection), showDivider: true);
+        }
+
+        if (state.Profile?.Features.SpatialAudio == true)
+        {
+            bool spatialOn = state.SpatialAudioMode != SpatialAudioMode.Off;
+            AddSwitchRow("Spatial Audio", spatialOn ? "Fixed 3D stage active" : "Stereo playback", spatialOn,
+                () => _ = _session.SetSpatialAudioAsync(spatialOn ? SpatialAudioMode.Off : SpatialAudioMode.Fixed), showDivider: true);
+        }
+
+        if (state.Profile?.Features.DualConnection == true)
+        {
+            AddSwitchRow("Dual Connection", "Multipoint PC + phone", state.DualConnectionEnabled,
+                () => _ = _session.SetDualConnectionEnabledAsync(!state.DualConnectionEnabled), showDivider: true);
+        }
+
+        // Ring footer pill state
+        bool isSingleUnit = state.Profile?.FormFactor is FormFactor.OverEar or FormFactor.Neckband;
+        bool isRinging = isSingleUnit
+            ? state.IsRingingHeadphone
+            : (state.IsRingingLeft || state.IsRingingRight);
+        RingBtn.Content = isRinging ? "Stop" : "Ring";
+        RingBtn.Background = BrushRes(isRinging ? "AccentRed" : "AccentSoft");
+        RingBtn.Foreground = isRinging ? WpfBrushes.White : BrushRes("AccentText");
     }
 
     public void ShowNearCursor()
@@ -223,7 +195,7 @@ public partial class TrayPopupWindow : Window
         UpdateState(_session.State);
         GetCursorPos(out var pt);
 
-        // Render off-screen invisibly first to compute exact Per-Monitor DPI & ActualHeight with zero jump.
+        // Measure invisibly first for exact Per-Monitor DPI & ActualHeight with zero flicker.
         Opacity = 0;
         Left = -10000;
         Top = -10000;
@@ -244,12 +216,11 @@ public partial class TrayPopupWindow : Window
         double cursorX = pt.X / scaleX;
         double cursorY = pt.Y / scaleY;
         double w = ActualWidth > 0 ? ActualWidth : Width;
-        double h = ActualHeight > 0 ? ActualHeight : 360;
+        double h = ActualHeight > 0 ? ActualHeight : 380;
 
         double targetLeft = cursorX - (w / 2.0);
-        double targetTop = workBottom - h + 2; // Compensates for 10px outer shadow margin
+        double targetTop = workBottom - h + 2;
 
-        // If cursor is in the upper half (top taskbar), anchor below top edge instead.
         if (cursorY < workTop + 120)
         {
             targetTop = workTop - 2;
@@ -301,192 +272,184 @@ public partial class TrayPopupWindow : Window
         }
     }
 
-    private void RenderBatteryRings(BatteryState bat)
+    private void RenderBatteryCards(BatteryState bat)
     {
-        BatteryRingsGrid.Children.Clear();
+        BatteryIslandRow.Children.Clear();
+        BatteryIslandRow.ColumnDefinitions.Clear();
+
         if (bat.Stereo.Connected)
         {
-            BatteryRingsGrid.Columns = 1;
-            BatteryRingsGrid.Children.Add(BuildBatteryRing("HEADPHONES", bat.Stereo));
+            BatteryIslandRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var card = BuildBatteryCard("HEADPHONES", bat.Stereo, new Thickness(0));
+            Grid.SetColumn(card, 0);
+            BatteryIslandRow.Children.Add(card);
+            return;
         }
-        else
+
+        for (int i = 0; i < 3; i++)
         {
-            BatteryRingsGrid.Columns = 3;
-            BatteryRingsGrid.Children.Add(BuildBatteryRing("LEFT", bat.Left));
-            BatteryRingsGrid.Children.Add(BuildBatteryRing("CASE", bat.Case));
-            BatteryRingsGrid.Children.Add(BuildBatteryRing("RIGHT", bat.Right));
+            BatteryIslandRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
+
+        var leftCard = BuildBatteryCard("LEFT", bat.Left, new Thickness(0, 0, 3.5, 0));
+        var caseCard = BuildBatteryCard("CASE", bat.Case, new Thickness(2, 0, 2, 0));
+        var rightCard = BuildBatteryCard("RIGHT", bat.Right, new Thickness(3.5, 0, 0, 0));
+
+        Grid.SetColumn(leftCard, 0);
+        Grid.SetColumn(caseCard, 1);
+        Grid.SetColumn(rightCard, 2);
+
+        BatteryIslandRow.Children.Add(leftCard);
+        BatteryIslandRow.Children.Add(caseCard);
+        BatteryIslandRow.Children.Add(rightCard);
     }
 
-    private UIElement BuildBatteryRing(string label, BatteryUnit unit)
+    private Border BuildBatteryCard(string label, BatteryUnit unit, Thickness margin)
     {
         double pct = unit.Connected ? Math.Clamp(unit.Level, 0, 100) : 0;
-        const double size = 50;
-        const double stroke = 4.2;
-        const double center = size / 2.0;
-        const double radius = (size - stroke) / 2.0;
+        string fillKey = pct <= 20 ? "AccentRed" : pct <= 40 ? "WarnAmber" : "InkPrimary";
 
-        var host = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-        var grid = new Grid { Width = size, Height = size };
-
-        var track = new Ellipse
+        var stack = new StackPanel();
+        var topRow = new StackPanel
         {
-            Width = size - stroke,
-            Height = size - stroke,
-            Stroke = _isLight ? new SolidColorBrush(WpfColor.FromRgb(220, 220, 212)) : BrushRes("LineSubtle"),
-            StrokeThickness = stroke
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center
         };
-        grid.Children.Add(track);
-
-        if (unit.Connected && pct > 0)
-        {
-            string strokeKey = pct <= 20 ? "AccentRed" : pct <= 40 ? "WarnAmber" : "InkPrimary";
-            var arc = new WpfPath
-            {
-                Stroke = BrushRes(strokeKey),
-                StrokeThickness = stroke,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                Data = BuildArcGeometry(pct, radius, center, center)
-            };
-            grid.Children.Add(arc);
-        }
-
-        string valText = unit.Connected ? $"{unit.Level}%" : "—";
-        var text = new TextBlock
-        {
-            Text = valText,
-            FontFamily = (WpfFontFamily)FindResource("DotFont"),
-            FontSize = 11.5,
-            FontWeight = FontWeights.Bold,
-            Foreground = BrushRes(unit.Connected ? "InkPrimary" : "InkMuted"),
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        grid.Children.Add(text);
-
-        if (unit.Connected && unit.IsCharging)
-        {
-            var chargeDot = new Ellipse
-            {
-                Width = 6,
-                Height = 6,
-                Fill = BrushRes("AccentRed"),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 1, 1, 0),
-                ToolTip = "Charging"
-            };
-            grid.Children.Add(chargeDot);
-        }
-
-        var caption = new TextBlock
+        topRow.Children.Add(new TextBlock
         {
             Text = unit.Connected && unit.IsCharging ? $"{label} ⚡" : label,
             FontFamily = (WpfFontFamily)FindResource("MonoFont"),
-            FontSize = 8.5,
+            FontSize = 9,
             FontWeight = FontWeights.SemiBold,
-            Foreground = BrushRes("InkMuted"),
+            Foreground = BrushRes("InkMuted")
+        });
+
+        var value = new TextBlock
+        {
+            Text = unit.Connected ? $"{unit.Level}%" : "—",
+            FontFamily = (WpfFontFamily)FindResource("DotFont"),
+            FontSize = 16.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = BrushRes(unit.Connected ? (pct <= 20 ? "AccentText" : "InkPrimary") : "InkMuted"),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            Margin = new Thickness(0, 4, 0, 0)
+            Margin = new Thickness(0, 4, 0, 6)
         };
 
-        host.Children.Add(grid);
-        host.Children.Add(caption);
-        return host;
-    }
-
-    private static Geometry BuildArcGeometry(double percent, double radius, double cx, double cy)
-    {
-        double clamped = Math.Clamp(percent, 0.5, 99.95);
-        double angleDeg = clamped * 3.6;
-        double startRad = -Math.PI / 2.0;
-        double endRad = startRad + (angleDeg * Math.PI / 180.0);
-
-        var start = new WpfPoint(cx + radius * Math.Cos(startRad), cy + radius * Math.Sin(startRad));
-        var end = new WpfPoint(cx + radius * Math.Cos(endRad), cy + radius * Math.Sin(endRad));
-
-        var fig = new PathFigure { StartPoint = start, IsClosed = false };
-        fig.Segments.Add(new ArcSegment
+        var track = new Border
         {
-            Point = end,
-            Size = new WpfSize(radius, radius),
-            IsLargeArc = angleDeg > 180.0,
-            SweepDirection = SweepDirection.Clockwise
-        });
-        return new PathGeometry([fig]);
-    }
-
-    private void AddQuickToggle(string label, bool isOn, Action onClick)
-    {
-        int idx = QuickTogglesGrid.Children.Count;
-        var margin = (idx % 2 == 0) ? new Thickness(0, 0, 2.5, 5) : new Thickness(2.5, 0, 0, 5);
-
-        var content = new StackPanel
-        {
-            Orientation = WpfOrientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
+            Height = 5,
+            CornerRadius = new CornerRadius(999),
+            Background = BrushRes("TrackFill"),
+            ClipToBounds = true
         };
-        content.Children.Add(new Ellipse
+        var barGrid = new Grid();
+        barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, pct), GridUnitType.Star) });
+        barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, 100 - pct), GridUnitType.Star) });
+        if (unit.Connected && pct > 0)
         {
-            Width = 6,
-            Height = 6,
-            Fill = BrushRes(isOn ? "AccentRed" : "LineStrong"),
-            Margin = new Thickness(0, 0, 6, 0),
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        content.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontFamily = (WpfFontFamily)FindResource("MonoFont"),
-            FontSize = 8.5,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = BrushRes(isOn ? "InkPrimary" : "InkMuted"),
-            VerticalAlignment = VerticalAlignment.Center
-        });
+            var fill = new Border
+            {
+                CornerRadius = new CornerRadius(999),
+                Background = BrushRes(fillKey)
+            };
+            Grid.SetColumn(fill, 0);
+            barGrid.Children.Add(fill);
+        }
+        track.Child = barGrid;
 
-        var btn = new WpfButton
+        stack.Children.Add(topRow);
+        stack.Children.Add(value);
+        stack.Children.Add(track);
+
+        var card = new Border
         {
-            Content = content,
-            Style = (Style)FindResource("PillBtn"),
+            Style = (Style)FindResource("IslandBorder"),
+            Padding = new Thickness(10, 9.5, 10, 9.5),
             Margin = margin,
-            Padding = new Thickness(8, 6.5, 8, 6.5),
-            Background = BrushRes(isOn ? "AccentSoft" : "BgElevated"),
-            BorderBrush = BrushRes(isOn ? "AccentText" : "LineSubtle")
+            Child = stack
         };
-        btn.Click += (_, _) => onClick();
-        QuickTogglesGrid.Children.Add(btn);
+        return card;
     }
 
-    private void AddRingButton(string label, bool ringing, Action onClick, Thickness? margin = null)
+    private void AddSwitchRow(string title, string subtitle, bool isOn, Action onClick, bool showDivider)
     {
-        var btn = new WpfButton
+        if (showDivider)
         {
-            Content = label,
-            Style = (Style)FindResource("PillBtn"),
-            Margin = margin ?? new Thickness(0),
-            Padding = new Thickness(8, 6, 8, 6),
-            FontSize = 8.5,
-            Background = BrushRes(ringing ? "AccentRed" : "AccentSoft"),
-            BorderBrush = BrushRes(ringing ? "AccentRed" : "AccentText"),
-            Foreground = ringing ? System.Windows.Media.Brushes.White : BrushRes("AccentText")
+            SwitchesStack.Children.Add(new Border
+            {
+                Height = 1,
+                Background = BrushRes("LineSubtle"),
+                Margin = new Thickness(6, 1, 6, 1)
+            });
+        }
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        textStack.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontFamily = (WpfFontFamily)FindResource("SansFont"),
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = BrushRes("InkPrimary")
+        });
+        textStack.Children.Add(new TextBlock
+        {
+            Text = subtitle,
+            FontFamily = (WpfFontFamily)FindResource("SansFont"),
+            FontSize = 10,
+            Foreground = BrushRes("InkMuted"),
+            Margin = new Thickness(0, 0.5, 0, 0)
+        });
+        grid.Children.Add(textStack);
+
+        // Animated sliding pill switch
+        var thumb = new Ellipse
+        {
+            Width = 13,
+            Height = 13,
+            Fill = isOn ? WpfBrushes.White : BrushRes("InkMuted"),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(isOn ? 17 : 2, 0, 0, 0)
         };
-        btn.Click += (_, _) => onClick();
-        RingRow.Children.Add(btn);
+        var switchTrack = new Border
+        {
+            Width = 34,
+            Height = 19,
+            CornerRadius = new CornerRadius(999),
+            Background = BrushRes(isOn ? "AccentRed" : "BgHover"),
+            BorderBrush = BrushRes(isOn ? "AccentRed" : "LineStrong"),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = thumb
+        };
+        Grid.SetColumn(switchTrack, 1);
+        grid.Children.Add(switchTrack);
+
+        var rowBtn = new WpfButton
+        {
+            Style = (Style)FindResource("SwitchRowBtn"),
+            Content = grid
+        };
+        rowBtn.Click += (_, _) => onClick();
+        SwitchesStack.Children.Add(rowBtn);
     }
 
     private void StyleSegmentBtn(WpfButton btn, bool active, bool isAncRed)
     {
         if (!active)
         {
-            btn.Background = System.Windows.Media.Brushes.Transparent;
+            btn.Background = WpfBrushes.Transparent;
             btn.Foreground = BrushRes("InkMuted");
         }
         else if (isAncRed)
         {
             btn.Background = BrushRes("AccentRed");
-            btn.Foreground = System.Windows.Media.Brushes.White;
+            btn.Foreground = WpfBrushes.White;
         }
         else
         {
@@ -495,7 +458,7 @@ public partial class TrayPopupWindow : Window
         }
     }
 
-    private void StyleChipBtn(WpfButton btn, bool active, bool redSoft)
+    private void StyleChipBtn(WpfButton btn, bool active)
     {
         if (!active)
         {
@@ -503,17 +466,11 @@ public partial class TrayPopupWindow : Window
             btn.BorderBrush = BrushRes("LineSubtle");
             btn.Foreground = BrushRes("InkMuted");
         }
-        else if (redSoft)
+        else
         {
             btn.Background = BrushRes("AccentSoft");
             btn.BorderBrush = BrushRes("AccentText");
             btn.Foreground = BrushRes("InkPrimary");
-        }
-        else
-        {
-            btn.Background = BrushRes("InkPrimary");
-            btn.BorderBrush = BrushRes("InkPrimary");
-            btn.Foreground = BrushRes("InkInverse");
         }
     }
 
@@ -533,6 +490,28 @@ public partial class TrayPopupWindow : Window
     private void StrMidBtn_Click(object sender, RoutedEventArgs e) => _ = _session.SetAncAsync(AncMode.NoiseCancellation, AncStrength.Mid);
     private void StrHighBtn_Click(object sender, RoutedEventArgs e) => _ = _session.SetAncAsync(AncMode.NoiseCancellation, AncStrength.High);
     private void StrAutoBtn_Click(object sender, RoutedEventArgs e) => _ = _session.SetAncAsync(AncMode.NoiseCancellation, AncStrength.Adaptive);
+
+    private void EqCycleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var presets = _state.Profile?.Presets;
+        if (presets is not { Length: > 0 }) return;
+        int curPos = Array.FindIndex(presets, p => p.Index == _state.EqPresetIndex);
+        int nextPos = (curPos + 1) % presets.Length;
+        _ = _session.SetEqPresetAsync(presets[nextPos].Index);
+    }
+
+    private void RingBtn_Click(object sender, RoutedEventArgs e)
+    {
+        bool isSingleUnit = _state.Profile?.FormFactor is FormFactor.OverEar or FormFactor.Neckband;
+        if (isSingleUnit)
+        {
+            _ = _session.RingAsync("headphone", !_state.IsRingingHeadphone);
+            return;
+        }
+        bool anyRinging = _state.IsRingingLeft || _state.IsRingingRight;
+        _ = _session.RingAsync("left", !anyRinging);
+        _ = _session.RingAsync("right", !anyRinging);
+    }
 
     private void OpenBtn_Click(object sender, RoutedEventArgs e)
     {
