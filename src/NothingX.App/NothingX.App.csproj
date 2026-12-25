@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Nothing X for Windows</Product>
     <AssemblyName>NothingX</AssemblyName>
     <RootNamespace>NothingX.App</RootNamespace>
@@ -17,6 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\Doto-Bold.ttf" />
     <EmbeddedResource Include="Assets\app.ico" LogicalName="Assets/app.ico" />
   </ItemGroup>
   <ItemGroup>

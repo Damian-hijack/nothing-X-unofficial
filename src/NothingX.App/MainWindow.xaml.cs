@@ -73,7 +73,7 @@ public partial class MainWindow : Window
             {
                 ForceClose();
                 System.Windows.Application.Current.Shutdown();
-            });
+            }, _settings.Theme);
         }
         catch (Exception ex)
         {
@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     private static string ResolveAppVersion()
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        return v is null ? "1.2.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        return v is null ? "1.3.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
     private void UpdateWindowFrameForState()
@@ -500,6 +500,7 @@ public partial class MainWindow : Window
             : System.Drawing.Color.FromArgb(255, 5, 5, 6);
 
         Title = _portableMode ? "NOTHING X [PORTABLE]" : "NOTHING X";
+        _tray?.UpdateTheme(theme);
         ApplyDwmAttributes(light);
     }
 

@@ -9,15 +9,16 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-v1.2.0-d71921?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-v1.3.0-d71921?style=flat-square" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-16161a?style=flat-square" />
   <img alt="Framework" src="https://img.shields.io/badge/.NET-10.0-16161a?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-16161a?style=flat-square" />
 </p>
 
 <p align="center">
-  <a href="https://damian-hijack.github.io/nothing-x-windows/"><strong>Live Interactive UI Preview</strong></a> ·
-  <a href="https://github.com/Damian-hijack/nothing-x-windows/releases/latest"><strong>Download v1.2.0</strong></a> ·
+  <a href="https://damian-hijack.github.io/nothing-x-windows/"><strong>Live UI Preview</strong></a> ·
+  <a href="https://damian-hijack.github.io/nothing-x-windows/tray-preview.html"><strong>System Tray Preview</strong></a> ·
+  <a href="https://github.com/Damian-hijack/nothing-x-windows/releases/latest"><strong>Download v1.3.0</strong></a> ·
   <a href="#supported-devices"><strong>Supported Devices (20)</strong></a> ·
   <a href="#build--run"><strong>Build Instructions</strong></a>
 </p>
@@ -28,13 +29,18 @@
 
 ## Preview
 
-Interactive browser preview (`docs/index.html`, built directly from the real `v1.2.0` WebAssets with sample telemetry — no live Bluetooth required):
+Interactive browser previews built from the real UI assets with sample telemetry (no live Bluetooth required):
 
-- **[Open Live Interactive Preview](https://damian-hijack.github.io/nothing-x-windows/)** *(toggle Obsidian Dark / Chalk Light, click `□` to test Maximize scaling, drag the EQ curve, or click **Switch** to swap between earbud/headphone/neckband form factors)*
+- **[Open Live Desktop UI Preview](https://damian-hijack.github.io/nothing-x-windows/)** *(toggle Obsidian Dark / Chalk Light, click `□` to test Maximize scaling, drag the EQ curve, or click **Switch** to swap between form factors)*
+- **[Open Modern System Tray Flyout Preview](https://damian-hijack.github.io/nothing-x-windows/tray-preview.html)** *(native frameless WPF quick-control popup added in `v1.3.0` — Obsidian Dark & Chalk Light)*
 
 | Obsidian Dark | Chalk Light |
 | :---: | :---: |
 | ![Nothing X for Windows — Dark Mode](docs/preview-dark.png) | ![Nothing X for Windows — Light Mode](docs/preview-light.png) |
+
+<p align="center">
+  <img src="docs/preview-tray.png" alt="Nothing X for Windows v1.3.0 — Modern Nothing OS System Tray Flyout (Dark & Light)" width="820" />
+</p>
 
 ---
 
@@ -65,12 +71,13 @@ Interactive browser preview (`docs/index.html`, built directly from the real `v1
 - Verified wire protocol for **Dual Connection** (`0xC027` / `0x4027` / `0xF01A` / `0xE006`) and paginated **Multipoint Host Switching** (`0xC028 [offset]` / `0x4028` / `0xF01B` / `0xE00E`).
 - Hardened WinRT RFCOMM connector with serialized `ConnectWithTransportAsync` locking, direct `RfcommDeviceService.GetDeviceSelector` discovery, `10s` connect timeout, `ProtectionLevel` fallback, `1.8s` teardown delay on `0x80072740` (`WSAEADDRINUSE`), and `6s → 10s → 15s → 20s → 30s` backoff with paused SDP scans.
 
-### Modern Frameless Desktop Shell (`v1.2.0`)
+### Modern Frameless Desktop Shell (`v1.3.0`)
 - **Obsidian Dark & Chalk Light Themes:** Tuned for **WCAG AA/AAA** legibility across all muted text, borders, sliders, warning states, and diagnostics terminal output.
 - **Embedded Window Controls:** Borderless `WindowChrome` shell with circular `— □ ×` buttons inside the pill header, drag-to-move titlebar with double-click maximize/restore, taskbar-safe maximize bounds (`WM_GETMINMAXINFO`), and Windows 11 corner switching (`DWMWCP_DONOTROUND` when maximized, `DWMWCP_ROUND` when restored).
 - **Maximized & Widescreen Scaling:** Expands smoothly past the compact `1280px` cockpit cap on maximized windows and `1400px+` / `1680px+` monitors — enlarging hero renders, battery rings, toggles, and the EQ canvas, and expanding the gesture grid to **4–5 columns**.
+- **Modern Nothing OS System Tray Flyout (`v1.3.0`):** Replaces the legacy WinForms context menu with a frameless native WPF quick-control popup (`TrayPopupWindow.xaml`) featuring offline **`Doto Black Rounded`** dot-matrix typography, vector dot-matrix backdrop, circular battery arc gauges, `OFF / TRANSP / ANC` + strength pills, EQ preset pills, 2-column quick toggles (`Low Latency`, `In-Ear Detect`, `Spatial Audio`, `Dual Connect`), `Ring L / R / HP` buttons, live Dark/Light theme syncing, cursor-anchored Per-Monitor DPI placement, and cached tray icon status dots (red = connected, amber = ≤20% battery).
 - **Switch / Paired Hub:** Connection scanner attached directly to the **Switch** button (no cluttered Hub tab).
-- **System Tray & Autostart:** Closes cleanly to the notification area with per-user `HKCU\...\Run\NothingXForWindows` autostart (off by default) and `--minimized` launch support.
+- **Autostart & Tray Minimize:** Closes cleanly to the notification area with per-user `HKCU\...\Run\NothingXForWindows` autostart (off by default) and `--minimized` launch support.
 - **SPP Diagnostics Console:** Live timestamped `OPEN / AUTH / TX / RX / ACK / PUSH / WARN / CLOSE` log with copy/clear controls and raw hex payloads.
 
 ---
@@ -111,7 +118,7 @@ Interactive browser preview (`docs/index.html`, built directly from the real `v1
 
 ---
 
-## Release Variants (`v1.2.0`)
+## Release Variants (`v1.3.0`)
 
 | Variant | File | Runtime Needed | Data Location |
 |---|---|---|---|
