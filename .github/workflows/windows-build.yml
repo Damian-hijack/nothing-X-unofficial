@@ -3,8 +3,12 @@ name: Build Nothing X for Windows
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test-core:
@@ -44,3 +48,18 @@ jobs:
             dist/windows/NothingX-Setup-win-x64.exe
             dist/windows/NothingX-Setup-win-x64-lite.exe
             dist/windows/SHA256SUMS.txt
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            dist/windows/NothingX-Portable-win-x64.exe `
+            dist/windows/NothingX-Portable-win-x64.zip `
+            dist/windows/NothingX-Portable-win-x64-lite.zip `
+            dist/windows/NothingX-Setup-win-x64.exe `
+            dist/windows/NothingX-Setup-win-x64-lite.exe `
+            dist/windows/SHA256SUMS.txt `
+            --title "Nothing X for Windows $env:GITHUB_REF_NAME — Portable & Standalone Installer" `
+            --notes "Automated Windows x64 build for Nothing X for Windows $env:GITHUB_REF_NAME (Portable & per-user NSIS Standalone Installer). Interactive preview: https://damian-hijack.github.io/nothing-x-windows/ — See README.md for features, supported devices, and checksum verification."
