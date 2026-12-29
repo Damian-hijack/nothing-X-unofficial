@@ -47,6 +47,9 @@ public sealed class SimulatedNothingDevice : INothingTransport
     private bool _callTransparency;
     private bool _walkieTalkie;
     private bool _longPower;
+    private bool _ringLeft;
+    private bool _ringRight;
+    private bool _ringHeadphone;
     private int _batteryLeft = 86;
     private int _batteryRight = 84;
     private int _batteryCase = 68;
@@ -264,6 +267,11 @@ public sealed class SimulatedNothingDevice : INothingTransport
             case NothingCommands.ReadGestures:
                 Reply(respCmd, req.Sequence, _gestureBytes);
                 break;
+            case NothingCommands.ReadFindState:
+                Reply(respCmd, req.Sequence, _profile.FormFactor is FormFactor.OverEar or FormFactor.Neckband
+                    ? [0x01, 0x06, _ringHeadphone ? (byte)1 : (byte)0]
+                    : [0x02, 0x02, _ringLeft ? (byte)1 : (byte)0, 0x03, _ringRight ? (byte)1 : (byte)0]);
+                break;
 
             // Writes -> ACK (0x70xx)
             case NothingCommands.SetAnc:
@@ -351,6 +359,22 @@ public sealed class SimulatedNothingDevice : INothingTransport
                 Reply(respCmd, req.Sequence, []);
                 break;
             case NothingCommands.SetRingBuds:
+                if (req.Payload.Length == 1)
+                {
+                    bool on = req.Payload[0] == 0x01;
+                    _ringLeft = on;
+                    _ringRight = on;
+                }
+                else if (req.Payload.Length >= 2)
+                {
+                    bool on = req.Payload[1] == 0x01;
+                    switch (req.Payload[0])
+                    {
+                        case 0x02: _ringLeft = on; break;
+                        case 0x03: _ringRight = on; break;
+                        case 0x06: _ringHeadphone = on; break;
+                    }
+                }
                 Reply(respCmd, req.Sequence, []);
                 break;
             case NothingCommands.SetUtcTime:

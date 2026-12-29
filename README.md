@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Damian-hijack/nothing-x-windows/releases/latest"><strong>Download v1.3.1</strong></a> ·
-  <a href="https://damian-hijack.github.io/nothing-x-windows/"><strong>Try the Web Preview</strong></a> ·
-  <a href="https://damian-hijack.github.io/nothing-x-windows/tray-preview.html"><strong>Tray Popup Preview</strong></a> ·
+  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.2</strong></a> ·
+  <a href="https://damian-hijack.github.io/nothing-X-unofficial/"><strong>Try the Web Preview</strong></a> ·
+  <a href="https://damian-hijack.github.io/nothing-X-unofficial/tray-preview.html"><strong>Tray Popup Preview</strong></a> ·
   <a href="#supported-devices"><strong>Supported Devices</strong></a>
 </p>
 
@@ -24,7 +24,7 @@
 
 I made this so I wouldn't have to keep grabbing my phone just to switch ANC, check battery levels, or toggle Low Latency while working on my PC. Everything sits on one screen with both Dark and Light modes, and the UI stretches nicely when you maximize the window.
 
-*(The screenshots below are rendered from the real app UI using sample battery/device data so you can see how it looks on Windows 11 — you can also click around in the [live web preview](https://damian-hijack.github.io/nothing-x-windows/).)*
+*(The screenshots below are rendered from the real app UI using sample battery/device data so you can see how it looks on Windows 11 — you can also click around in the [live web preview](https://damian-hijack.github.io/nothing-X-unofficial/).)*
 
 | Dark Mode | Light Mode |
 | :---: | :---: |
@@ -55,9 +55,9 @@ Every button in the app controls something that actually works over Bluetooth SP
 
 ---
 
-## Downloads (v1.3.1)
+## Downloads (v1.3.2)
 
-Grab the latest build from the **[Releases page](https://github.com/Damian-hijack/nothing-x-windows/releases/latest)**:
+Grab the latest build from the **[Releases page](https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest)**:
 
 | Build | File | Good if... | Settings saved in |
 |---|---|---|---|

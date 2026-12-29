@@ -269,7 +269,8 @@ public sealed class NothingDeviceSession : IAsyncDisposable
             NothingCommands.ReadSuperMicEnable,
             NothingCommands.ReadCallTransparency,
             NothingCommands.ReadWalkieTalkieMode,
-            NothingCommands.ReadLongPowerMode
+            NothingCommands.ReadLongPowerMode,
+            NothingCommands.ReadFindState
         ];
 
         foreach (ushort cmd in reads)
@@ -499,10 +500,15 @@ public sealed class NothingDeviceSession : IAsyncDisposable
         return SendWriteAsync(NothingCommands.SetLongPowerMode, [enabled ? (byte)1 : (byte)0], ct);
     }
 
-    public Task<bool> RingAsync(string target, bool start, CancellationToken ct = default)
+    public async Task<bool> RingAsync(string target, bool start, CancellationToken ct = default)
     {
+        bool isHeadphone = string.Equals(target, "headphone", StringComparison.OrdinalIgnoreCase);
         bool isLeft = string.Equals(target, "left", StringComparison.OrdinalIgnoreCase);
-        if (string.Equals(target, "headphone", StringComparison.OrdinalIgnoreCase))
+        bool prevLeft = State.IsRingingLeft;
+        bool prevRight = State.IsRingingRight;
+        bool prevHp = State.IsRingingHeadphone;
+
+        if (isHeadphone)
         {
             State.IsRingingHeadphone = start;
         }
@@ -515,7 +521,38 @@ public sealed class NothingDeviceSession : IAsyncDisposable
             State.IsRingingRight = start;
         }
         NotifyStateChanged();
-        return SendWriteAsync(NothingCommands.SetRingBuds, PayloadCodec.EncodeRingBuds(State.Profile, start, isLeft), ct);
+
+        byte[] payload = PayloadCodec.EncodeRingBuds(State.Profile, start, isLeft);
+        bool ok = await SendWriteAsync(NothingCommands.SetRingBuds, payload, ct).ConfigureAwait(false);
+        if (!ok)
+        {
+            if (_transport?.IsConnected == true)
+            {
+                State.IsRingingLeft = prevLeft;
+                State.IsRingingRight = prevRight;
+                State.IsRingingHeadphone = prevHp;
+                AddLog("WARN", $"Ring command not acknowledged (target={target}, start={start}, model={State.ModelCode})", Convert.ToHexString(payload));
+                NotifyStateChanged();
+            }
+            return false;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(250, CancellationToken.None).ConfigureAwait(false);
+                if (_transport?.IsConnected == true)
+                {
+                    await SendReadAsync(NothingCommands.ReadFindState, CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+            catch
+            {
+                // Best-effort state confirmation.
+            }
+        });
+        return true;
     }
 
     public Task<bool> SendReadAsync(ushort command, CancellationToken ct = default)
@@ -850,6 +887,21 @@ public sealed class NothingDeviceSession : IAsyncDisposable
             case NothingCommands.ReadGestures:
                 State.Gestures = PayloadCodec.DecodeGestures(frame.Payload);
                 break;
+            case NothingCommands.ReadFindState:
+            {
+                var find = PayloadCodec.DecodeFindState(frame.Payload);
+                if (find is not null)
+                {
+                    if (find.Value.Left.HasValue) State.IsRingingLeft = find.Value.Left.Value;
+                    if (find.Value.Right.HasValue) State.IsRingingRight = find.Value.Right.Value;
+                    if (find.Value.Headphone.HasValue) State.IsRingingHeadphone = find.Value.Headphone.Value;
+                }
+                else
+                {
+                    AddLog("WARN", $"Unrecognized 0x4002 find-state payload (len={frame.Payload.Length})", Convert.ToHexString(frame.Payload));
+                }
+                break;
+            }
             default:
                 changed = false;
                 break;

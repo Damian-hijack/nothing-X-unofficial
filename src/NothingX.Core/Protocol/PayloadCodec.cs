@@ -548,6 +548,40 @@ public static class PayloadCodec
         return [isLeft ? (byte)0x02 : (byte)0x03, ring ? (byte)0x01 : (byte)0x00];
     }
 
+    /// <summary>
+    /// Decodes 0x4002 find-device state payload: [count, count x (position, ringing)].
+    /// position: 0x02 = left earbud, 0x03 = right earbud, 0x06 = single body (over-ear/neckband).
+    /// </summary>
+    public static (bool? Left, bool? Right, bool? Headphone)? DecodeFindState(ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length < 1)
+        {
+            return null;
+        }
+        int count = payload[0];
+        if (payload.Length != 1 + (count * 2))
+        {
+            return null;
+        }
+
+        bool? left = null;
+        bool? right = null;
+        bool? headphone = null;
+        for (int i = 0; i < count; i++)
+        {
+            int idx = 1 + (i * 2);
+            byte pos = payload[idx];
+            bool ringing = payload[idx + 1] == 0x01;
+            switch (pos)
+            {
+                case 0x02: left = ringing; break;
+                case 0x03: right = ringing; break;
+                case 0x06: headphone = ringing; break;
+            }
+        }
+        return (left, right, headphone);
+    }
+
     public static byte[] EncodeUtcTime(DateTimeOffset utcNow)
     {
         byte[] bytes = new byte[4];

@@ -217,16 +217,51 @@ public class SessionAndSimulatorTests
         Assert.False(session.IsConnecting);
     }
 
+    [Fact]
+    public async Task RingAsync_ConfirmsViaFindState_AndRevertsWithoutAck()
+    {
+        var settings = new AppSettings { SimulatorMode = true, BatteryPollSeconds = 60 };
+        await using var session = new NothingDeviceSession(settings);
+        var sim = new SimulatedNothingDevice("cmf_buds_pro_2");
+        session.AttachTransport(sim);
+        await session.ConnectAsync(new PairedDeviceInfo("sim:cmf_buds_pro_2", "CMF Buds Pro 2", "AA:BB:CC:11:22:33", true, true, true));
+
+        Assert.True(await session.RingAsync("left", true));
+        Assert.True(session.State.IsRingingLeft);
+        Assert.False(session.State.IsRingingRight);
+
+        Assert.True(await session.RingAsync("right", true));
+        Assert.True(session.State.IsRingingLeft);
+        Assert.True(session.State.IsRingingRight);
+
+        // Wait briefly for follow-up 0xC002 read to confirm both buds ringing
+        await Task.Delay(350);
+        Assert.True(session.State.IsRingingLeft);
+        Assert.True(session.State.IsRingingRight);
+
+        Assert.True(await session.RingAsync("left", false));
+        Assert.False(session.State.IsRingingLeft);
+        Assert.True(session.State.IsRingingRight);
+
+        // Replace with silent transport that never ACKs; RingAsync must revert and return false.
+        await session.AttachTransportAsync(new TrackingTransport(isConnected: true));
+        Assert.False(await session.RingAsync("left", true));
+        Assert.False(session.State.IsRingingLeft);
+        Assert.Contains(session.GetLogs(), l => l.Direction == "WARN" && l.Summary.Contains("Ring command not acknowledged"));
+    }
+
     private sealed class TrackingTransport : INothingTransport
     {
         private readonly Func<Task>? _onConnect;
+        private readonly bool _isConnected;
 
-        public TrackingTransport(Func<Task>? onConnect = null)
+        public TrackingTransport(Func<Task>? onConnect = null, bool isConnected = false)
         {
             _onConnect = onConnect;
+            _isConnected = isConnected;
         }
         public bool Disposed { get; private set; }
-        public bool IsConnected => false;
+        public bool IsConnected => _isConnected;
         public bool IsSimulated => true;
         public string? ConnectedDeviceId => null;
         public string? ConnectedDeviceName => null;

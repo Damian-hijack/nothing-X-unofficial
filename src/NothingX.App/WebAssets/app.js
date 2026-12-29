@@ -61,7 +61,7 @@
   };
 
   let isPortableMode = true;
-  let appVersion = "1.3.1";
+  let appVersion = "1.3.2";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;
@@ -73,18 +73,20 @@
   }
 
   function renderVariantBadge() {
-    const label = isPortableMode ? "PORTABLE" : "INSTALLED";
     const badge = document.getElementById("modeBadge");
-    if (badge) badge.textContent = label;
+    if (badge) {
+      badge.textContent = isPortableMode ? "PORTABLE" : "";
+      badge.classList.toggle("hidden", !isPortableMode);
+    }
     const ver = document.getElementById("versionChip");
-    if (ver) ver.textContent = `${label} v${appVersion}`;
+    if (ver) ver.textContent = isPortableMode ? `PORTABLE v${appVersion}` : `v${appVersion}`;
     const infoTitle = document.getElementById("variantInfoLabel");
     const infoBody = document.getElementById("variantInfoBody");
-    if (infoTitle) infoTitle.textContent = isPortableMode ? "Portable Info & Credits" : "Installed Info & Credits";
+    if (infoTitle) infoTitle.textContent = isPortableMode ? "Portable Info & Credits" : "Info & Credits";
     if (infoBody) {
       infoBody.innerHTML = isPortableMode
         ? '<strong>True Single-EXE Portable:</strong> All UI assets &amp; fonts are embedded inside <code>NothingX-Portable-win-x64.exe</code>. Settings, cache, and custom JSON profiles live beside the executable in <code>.\\data\\</code> (read-only fallback: <code>%LocalAppData%\\NothingX\\</code>).'
-        : '<strong>Standalone Windows Installer:</strong> Installed per-user under <code>%LocalAppData%\\Programs\\NothingX\\</code> with Start Menu &amp; Uninstall support. Settings, cache, and custom JSON profiles live in <code>%LocalAppData%\\NothingX\\</code>.';
+        : '<strong>Standalone Windows App:</strong> Per-user install under <code>%LocalAppData%\\Programs\\NothingX\\</code> with Start Menu &amp; Uninstall support. Settings, cache, and custom JSON profiles live in <code>%LocalAppData%\\NothingX\\</code>.';
     }
     document.title = isPortableMode ? "NOTHING X — Portable" : "NOTHING X";
   }
@@ -236,12 +238,105 @@
     }
   }
 
+  const PRESET_CURVES = {
+    "balanced": [0, 0, 0],
+    "voice": [-1.5, 2.5, 0.5],
+    "more treble": [-0.5, 0.5, 3.5],
+    "more bass": [3.5, 0, -0.5],
+    "dirac opteo": [1.5, 0.5, 2.0],
+    "rock": [3.0, -0.5, 2.5],
+    "electronic": [3.5, -1.0, 3.0],
+    "pop": [1.5, 2.0, 1.5],
+    "enhance vocals": [-1.5, 3.5, 1.0],
+    "classical": [1.0, 0.5, 2.5],
+  };
+
+  function getActivePreset() {
+    const presets = state.profile?.presets || [];
+    return presets.find(pr => pr.index === state.eqPresetIndex) || null;
+  }
+
+  function getCustomPresetOption() {
+    const presets = state.profile?.presets || [];
+    return presets.find(pr => String(pr.name || "").toLowerCase() === "custom") || null;
+  }
+
+  function getDisplayedEqBands() {
+    const preset = getActivePreset();
+    const key = String(preset?.name || "").toLowerCase();
+    const isCustom = !preset || key === "custom";
+    if (isCustom) {
+      return {
+        bass: Number(state.customBass || 0),
+        mid: Number(state.customMid || 0),
+        treble: Number(state.customTreble || 0),
+        isCustom: true,
+        presetName: preset?.name || "Custom",
+      };
+    }
+    const curve = PRESET_CURVES[key] || [0, 0, 0];
+    return {
+      bass: curve[0],
+      mid: curve[1],
+      treble: curve[2],
+      isCustom: false,
+      presetName: preset.name,
+    };
+  }
+
+  function syncPresetPillActive() {
+    document.querySelectorAll("#eqPresetRow [data-preset]").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.preset) === state.eqPresetIndex);
+    });
+  }
+
+  let switchedToCustomFromPreset = false;
+  function promoteToCustomEqIfNeeded() {
+    const displayed = getDisplayedEqBands();
+    if (displayed.isCustom) return { ok: true, promoted: false };
+    const customOpt = getCustomPresetOption();
+    if (!customOpt) {
+      showToast("This model does not support Custom EQ");
+      return { ok: false, promoted: false };
+    }
+    state.customBass = displayed.bass;
+    state.customMid = displayed.mid;
+    state.customTreble = displayed.treble;
+    state.eqPresetIndex = customOpt.index;
+    switchedToCustomFromPreset = true;
+    syncPresetPillActive();
+    return { ok: true, promoted: true, customIndex: customOpt.index };
+  }
+
+  async function commitCustomEq(promoted) {
+    if (promoted || switchedToCustomFromPreset) {
+      switchedToCustomFromPreset = false;
+      const customOpt = getCustomPresetOption();
+      if (customOpt) {
+        const okPreset = await controlRpc("setEqPreset", { index: customOpt.index });
+        if (okPreset === false) {
+          showToast("Earbuds did not acknowledge Custom EQ switch");
+        }
+      }
+    }
+    const okEq = await controlRpc("setCustomEq", {
+      bass: state.customBass,
+      mid: state.customMid,
+      treble: state.customTreble,
+    });
+    if (okEq === false) {
+      showToast("Earbuds did not acknowledge Custom EQ change");
+    }
+  }
+
   let draggingNodeIdx = -1;
+  let lastEqLayoutKey = "";
   function renderEqSvg() {
     const svg = document.getElementById("eqSvg");
     const w = 560, h = 150, padX = 40, padY = 18;
     const innerW = w - padX * 2, innerH = h - padY * 2;
     const useAdv = state.advancedEqEnabled && state.profile?.features?.advancedEq && state.advancedEqBands?.length > 0;
+    const displayed = getDisplayedEqBands();
     const maxDb = useAdv ? 12 : 6;
     const points = useAdv
       ? state.advancedEqBands.map((b, i) => ({
@@ -250,9 +345,9 @@
           db: b.gainDb
         }))
       : [
-          { idx: 0, label: "BASS", db: state.customBass || 0 },
-          { idx: 1, label: "MID", db: state.customMid || 0 },
-          { idx: 2, label: "TREBLE", db: state.customTreble || 0 },
+          { idx: 0, label: "BASS", db: displayed.bass },
+          { idx: 1, label: "MID", db: displayed.mid },
+          { idx: 2, label: "TREBLE", db: displayed.treble },
         ];
 
     const coords = points.map((pt, i) => {
@@ -260,13 +355,6 @@
       const y = padY + innerH * (1 - (pt.db + maxDb) / (maxDb * 2));
       return { ...pt, x, y };
     });
-
-    let grid = "";
-    for (let g = -maxDb; g <= maxDb; g += maxDb / 2) {
-      const gy = padY + innerH * (1 - (g + maxDb) / (maxDb * 2));
-      grid += `<line x1="${padX}" y1="${gy}" x2="${w - padX}" y2="${gy}" stroke="var(--border)" stroke-width="${g === 0 ? 1.5 : 1}" stroke-dasharray="${g === 0 ? "none" : "3 5"}"/>`;
-      grid += `<text x="${padX - 10}" y="${gy + 4}" text-anchor="end" fill="var(--text-subtle)" font-family="Cascadia Mono, Consolas, monospace" font-size="10">${g > 0 ? "+" : ""}${g}</text>`;
-    }
 
     let pathD = `M ${coords[0].x} ${coords[0].y}`;
     for (let i = 0; i < coords.length - 1; i++) {
@@ -276,24 +364,62 @@
     }
     const fillD = `${pathD} L ${coords[coords.length - 1].x} ${h - padY} L ${coords[0].x} ${h - padY} Z`;
 
-    const nodes = coords.map(c => `
-      <g class="eq-node" data-idx="${c.idx}" style="cursor:ns-resize">
-        <circle cx="${c.x}" cy="${c.y}" r="14" fill="var(--accent-soft)"></circle>
-        <circle cx="${c.x}" cy="${c.y}" r="6.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"></circle>
-        <text x="${c.x}" y="${h - 4}" text-anchor="middle" fill="var(--text-muted)" font-family="Cascadia Mono, Consolas, monospace" font-size="10">${c.label}</text>
-      </g>`).join("");
+    const layoutKey = `${useAdv ? "adv" : "std"}:${points.length}`;
+    if (lastEqLayoutKey !== layoutKey || !svg.querySelector(".eq-curve-path")) {
+      lastEqLayoutKey = layoutKey;
+      let grid = "";
+      for (let g = -maxDb; g <= maxDb; g += maxDb / 2) {
+        const gy = padY + innerH * (1 - (g + maxDb) / (maxDb * 2));
+        grid += `<line x1="${padX}" y1="${gy}" x2="${w - padX}" y2="${gy}" stroke="var(--border)" stroke-width="${g === 0 ? 1.5 : 1}" stroke-dasharray="${g === 0 ? "none" : "3 5"}"/>`;
+        grid += `<text x="${padX - 10}" y="${gy + 4}" text-anchor="end" fill="var(--text-subtle)" font-family="Cascadia Mono, Consolas, monospace" font-size="10">${g > 0 ? "+" : ""}${g}</text>`;
+      }
+      const nodes = coords.map(c => `
+        <g class="eq-node" data-idx="${c.idx}" style="cursor:ns-resize">
+          <circle class="eq-node-halo" cx="${c.x}" cy="${c.y}" r="14" fill="var(--accent-soft)"></circle>
+          <circle class="eq-node-dot" cx="${c.x}" cy="${c.y}" r="6.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"></circle>
+          <text x="${c.x}" y="${h - 4}" text-anchor="middle" fill="var(--text-muted)" font-family="Cascadia Mono, Consolas, monospace" font-size="10">${c.label}</text>
+        </g>`).join("");
 
-    svg.innerHTML = `${grid}
-      <path d="${fillD}" fill="var(--accent-soft)"></path>
-      <path d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5"></path>
-      ${nodes}`;
+      svg.innerHTML = `${grid}
+        <path class="eq-fill-path" d="${fillD}" fill="var(--accent-soft)"></path>
+        <path class="eq-curve-path" d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5"></path>
+        ${nodes}`;
+    } else {
+      svg.classList.toggle("eq-animate", draggingNodeIdx < 0);
+      svg.querySelector(".eq-fill-path").setAttribute("d", fillD);
+      svg.querySelector(".eq-curve-path").setAttribute("d", pathD);
+      svg.querySelectorAll(".eq-node").forEach((g, i) => {
+        const c = coords[i];
+        if (!c) return;
+        const halo = g.querySelector(".eq-node-halo");
+        const dot = g.querySelector(".eq-node-dot");
+        const txt = g.querySelector("text");
+        if (halo) { halo.setAttribute("cx", c.x); halo.setAttribute("cy", c.y); }
+        if (dot) { dot.setAttribute("cx", c.x); dot.setAttribute("cy", c.y); }
+        if (txt) { txt.textContent = c.label; }
+      });
+    }
 
-    document.getElementById("bassValLabel").textContent = `${state.customBass >= 0 ? "+" : ""}${Number(state.customBass).toFixed(1)} dB`;
-    document.getElementById("midValLabel").textContent = `${state.customMid >= 0 ? "+" : ""}${Number(state.customMid).toFixed(1)} dB`;
-    document.getElementById("trebleValLabel").textContent = `${state.customTreble >= 0 ? "+" : ""}${Number(state.customTreble).toFixed(1)} dB`;
-    document.getElementById("sliderBass").value = state.customBass;
-    document.getElementById("sliderMid").value = state.customMid;
-    document.getElementById("sliderTreble").value = state.customTreble;
+    const eqModeChip = document.getElementById("eqModeChip");
+    if (eqModeChip) {
+      if (!state.isConnected || useAdv) {
+        eqModeChip.classList.add("hidden");
+      } else {
+        eqModeChip.classList.remove("hidden");
+        eqModeChip.className = displayed.isCustom ? "chip ok" : "chip";
+        eqModeChip.textContent = displayed.isCustom ? "CUSTOM" : "PRESET PREVIEW";
+        eqModeChip.title = displayed.isCustom
+          ? "Custom 3-band EQ stored on the earbuds"
+          : "Visual curve preview for this preset (firmware reports preset index only). Drag a node or slider to switch to Custom.";
+      }
+    }
+
+    document.getElementById("bassValLabel").textContent = `${displayed.bass >= 0 ? "+" : ""}${Number(displayed.bass).toFixed(1)} dB`;
+    document.getElementById("midValLabel").textContent = `${displayed.mid >= 0 ? "+" : ""}${Number(displayed.mid).toFixed(1)} dB`;
+    document.getElementById("trebleValLabel").textContent = `${displayed.treble >= 0 ? "+" : ""}${Number(displayed.treble).toFixed(1)} dB`;
+    document.getElementById("sliderBass").value = displayed.bass;
+    document.getElementById("sliderMid").value = displayed.mid;
+    document.getElementById("sliderTreble").value = displayed.treble;
     document.getElementById("customEqSliders").classList.toggle("hidden", useAdv);
   }
 
@@ -314,22 +440,30 @@
         renderEqSvg();
         if (commit) controlRpc("setAdvancedEqBands", { bands: state.advancedEqBands });
       } else {
+        const promo = promoteToCustomEqIfNeeded();
+        if (!promo.ok) return;
         if (draggingNodeIdx === 0) state.customBass = db;
         if (draggingNodeIdx === 1) state.customMid = db;
         if (draggingNodeIdx === 2) state.customTreble = db;
         renderEqSvg();
-        if (commit) controlRpc("setCustomEq", { bass: state.customBass, mid: state.customMid, treble: state.customTreble });
+        if (commit) commitCustomEq(promo.promoted);
       }
     };
 
     svg.addEventListener("pointerdown", (e) => {
       if (!state.isConnected) {
-        showToast("No earbuds connected — pair & connect in Windows Bluetooth");
+        showToast("No earbuds connected — click Switch to connect");
         return;
       }
       const node = e.target.closest(".eq-node");
       if (!node) return;
+      const useAdv = state.advancedEqEnabled && state.profile?.features?.advancedEq && state.advancedEqBands?.length > 0;
+      if (!useAdv) {
+        const promo = promoteToCustomEqIfNeeded();
+        if (!promo.ok) return;
+      }
       draggingNodeIdx = Number(node.dataset.idx);
+      svg.classList.remove("eq-animate");
       svg.setPointerCapture(e.pointerId);
       updateFromY(e.clientY, false);
     });
@@ -338,6 +472,14 @@
       if (draggingNodeIdx >= 0) {
         updateFromY(e.clientY, true);
         draggingNodeIdx = -1;
+        svg.classList.add("eq-animate");
+      }
+    });
+    svg.addEventListener("pointercancel", () => {
+      if (draggingNodeIdx >= 0) {
+        draggingNodeIdx = -1;
+        switchedToCustomFromPreset = false;
+        svg.classList.add("eq-animate");
       }
     });
   }
@@ -426,7 +568,14 @@
     presetRow.innerHTML = (p?.presets || []).map(pr =>
       `<button class="preset-pill ${state.eqPresetIndex === pr.index ? "active" : ""}" data-preset="${pr.index}">${pr.name}</button>`
     ).join("");
-    presetRow.querySelectorAll("[data-preset]").forEach(btn => btn.addEventListener("click", () => controlRpc("setEqPreset", { index: Number(btn.dataset.preset) })));
+    presetRow.querySelectorAll("[data-preset]").forEach(btn => btn.addEventListener("click", async () => {
+      switchedToCustomFromPreset = false;
+      const idx = Number(btn.dataset.preset);
+      const ok = await controlRpc("setEqPreset", { index: idx });
+      if (ok === false) {
+        showToast("Earbuds did not acknowledge EQ preset change");
+      }
+    }));
     document.getElementById("advEqChip").classList.toggle("hidden", !f.advancedEq);
     document.getElementById("advEqToggleWrap").classList.toggle("hidden", !f.advancedEq);
     document.getElementById("toggleAdvEq").checked = !!state.advancedEqEnabled;
@@ -677,19 +826,44 @@
     document.getElementById("toggleCallTrans").addEventListener("change", e => controlRpc("setCallTransparency", { enabled: e.target.checked }));
     document.getElementById("toggleLongPower").addEventListener("change", e => controlRpc("setLongPower", { enabled: e.target.checked }));
 
-    document.getElementById("ringLeftBtn").addEventListener("click", () => controlRpc("ring", { target: "left", start: !state.isRingingLeft }));
-    document.getElementById("ringRightBtn").addEventListener("click", () => controlRpc("ring", { target: "right", start: !state.isRingingRight }));
-    document.getElementById("ringHpBtn").addEventListener("click", () => controlRpc("ring", { target: "headphone", start: !state.isRingingHeadphone }));
+    const triggerRing = async (target, start) => {
+      const ok = await controlRpc("ring", { target, start });
+      if (ok === false) {
+        showToast("Earbuds did not respond to Ring — take out of case & check Logs (0xF002)");
+      }
+    };
+    document.getElementById("ringLeftBtn").addEventListener("click", () => triggerRing("left", !state.isRingingLeft));
+    document.getElementById("ringRightBtn").addEventListener("click", () => triggerRing("right", !state.isRingingRight));
+    document.getElementById("ringHpBtn").addEventListener("click", () => triggerRing("headphone", !state.isRingingHeadphone));
 
     ["sliderBass", "sliderMid", "sliderTreble"].forEach(id => {
       document.getElementById(id).addEventListener("input", () => {
-        state.customBass = Number(document.getElementById("sliderBass").value);
-        state.customMid = Number(document.getElementById("sliderMid").value);
-        state.customTreble = Number(document.getElementById("sliderTreble").value);
+        if (!state.isConnected) {
+          showToast("No earbuds connected — click Switch to connect");
+          renderEqSvg();
+          return;
+        }
+        const b = Number(document.getElementById("sliderBass").value);
+        const m = Number(document.getElementById("sliderMid").value);
+        const t = Number(document.getElementById("sliderTreble").value);
+        const promo = promoteToCustomEqIfNeeded();
+        if (!promo.ok) {
+          renderEqSvg();
+          return;
+        }
+        state.customBass = b;
+        state.customMid = m;
+        state.customTreble = t;
         renderEqSvg();
       });
       document.getElementById(id).addEventListener("change", () => {
-        controlRpc("setCustomEq", { bass: state.customBass, mid: state.customMid, treble: state.customTreble });
+        if (!state.isConnected) return;
+        const promo = promoteToCustomEqIfNeeded();
+        if (!promo.ok) {
+          renderEqSvg();
+          return;
+        }
+        commitCustomEq(promo.promoted);
       });
     });
 

@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -338,7 +340,7 @@ public partial class TrayPopupWindow : Window
         var track = new Border
         {
             Height = 5,
-            CornerRadius = new CornerRadius(999),
+            CornerRadius = new CornerRadius(2.5),
             Background = BrushRes("TrackFill"),
             ClipToBounds = true
         };
@@ -349,9 +351,9 @@ public partial class TrayPopupWindow : Window
         {
             var fill = new Border
             {
-                CornerRadius = new CornerRadius(999),
                 Background = BrushRes(fillKey)
             };
+            BindCapsuleRadius(fill);
             Grid.SetColumn(fill, 0);
             barGrid.Children.Add(fill);
         }
@@ -420,7 +422,7 @@ public partial class TrayPopupWindow : Window
         {
             Width = 34,
             Height = 19,
-            CornerRadius = new CornerRadius(999),
+            CornerRadius = new CornerRadius(9.5),
             Background = BrushRes(isOn ? "AccentRed" : "BgHover"),
             BorderBrush = BrushRes(isOn ? "AccentRed" : "LineStrong"),
             BorderThickness = new Thickness(1),
@@ -500,17 +502,25 @@ public partial class TrayPopupWindow : Window
         _ = _session.SetEqPresetAsync(presets[nextPos].Index);
     }
 
-    private void RingBtn_Click(object sender, RoutedEventArgs e)
+    private async void RingBtn_Click(object sender, RoutedEventArgs e)
     {
         bool isSingleUnit = _state.Profile?.FormFactor is FormFactor.OverEar or FormFactor.Neckband;
         if (isSingleUnit)
         {
-            _ = _session.RingAsync("headphone", !_state.IsRingingHeadphone);
+            await _session.RingAsync("headphone", !_state.IsRingingHeadphone);
             return;
         }
         bool anyRinging = _state.IsRingingLeft || _state.IsRingingRight;
-        _ = _session.RingAsync("left", !anyRinging);
-        _ = _session.RingAsync("right", !anyRinging);
+        await _session.RingAsync("left", !anyRinging);
+        await _session.RingAsync("right", !anyRinging);
+    }
+
+    private static void BindCapsuleRadius(Border border)
+    {
+        var multi = new MultiBinding { Converter = CapsuleCornerRadiusConverter.Instance };
+        multi.Bindings.Add(new System.Windows.Data.Binding(nameof(FrameworkElement.ActualWidth)) { Source = border });
+        multi.Bindings.Add(new System.Windows.Data.Binding(nameof(FrameworkElement.ActualHeight)) { Source = border });
+        border.SetBinding(Border.CornerRadiusProperty, multi);
     }
 
     private void OpenBtn_Click(object sender, RoutedEventArgs e)
@@ -534,4 +544,28 @@ public partial class TrayPopupWindow : Window
         public int X;
         public int Y;
     }
+}
+
+/// <summary>
+/// Computes a CSS-style stadium capsule CornerRadius (min(width, height) / 2).
+/// Prevents WPF's Border.CornerRadius="999" distortion where wide pills render as pointed ovals/teardrops.
+/// </summary>
+public sealed class CapsuleCornerRadiusConverter : IMultiValueConverter
+{
+    public static readonly CapsuleCornerRadiusConverter Instance = new();
+
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length >= 2 &&
+            values[0] is double w && double.IsFinite(w) &&
+            values[1] is double h && double.IsFinite(h) &&
+            w > 0 && h > 0)
+        {
+            return new CornerRadius(Math.Min(w, h) / 2.0);
+        }
+        return new CornerRadius(0);
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
 }

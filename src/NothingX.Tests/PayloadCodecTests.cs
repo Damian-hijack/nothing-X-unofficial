@@ -109,6 +109,14 @@ public class PayloadCodecTests
         Assert.Equal([0x01], PayloadCodec.EncodeRingBuds(ear1, true));
         var ear2 = DeviceCatalog.FindById("ear_2");
         Assert.Equal([0x02, 0x01], PayloadCodec.EncodeRingBuds(ear2, true, isLeft: true));
+        Assert.Equal([0x03, 0x00], PayloadCodec.EncodeRingBuds(ear2, false, isLeft: false));
+
+        var findTws = PayloadCodec.DecodeFindState([0x02, 0x02, 0x01, 0x03, 0x00]);
+        Assert.Equal((true, false, (bool?)null), findTws);
+        var findHp = PayloadCodec.DecodeFindState([0x01, 0x06, 0x01]);
+        Assert.Equal(((bool?)null, (bool?)null, true), findHp);
+        Assert.Null(PayloadCodec.DecodeFindState([]));
+        Assert.Null(PayloadCodec.DecodeFindState([0x02, 0x02, 0x01]));
 
         byte[] ts = PayloadCodec.EncodeUtcTime(DateTimeOffset.FromUnixTimeSeconds(0x6A08B7D0));
         Assert.Equal([0x6A, 0x08, 0xB7, 0xD0], ts);

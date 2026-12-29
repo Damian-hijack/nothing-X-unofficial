@@ -54,6 +54,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $notesArgs = if (Test-Path "RELEASE_NOTES.md") {
+            @("--notes-file", "RELEASE_NOTES.md")
+          } else {
+            @("--notes", "Automated Windows x64 build for Nothing X for Windows $env:GITHUB_REF_NAME. Interactive preview: https://damian-hijack.github.io/nothing-X-unofficial/")
+          }
           gh release create "$env:GITHUB_REF_NAME" `
             dist/windows/NothingX-Portable-win-x64.exe `
             dist/windows/NothingX-Portable-win-x64.zip `
@@ -61,5 +66,5 @@ jobs:
             dist/windows/NothingX-Setup-win-x64.exe `
             dist/windows/NothingX-Setup-win-x64-lite.exe `
             dist/windows/SHA256SUMS.txt `
-            --title "Nothing X for Windows $env:GITHUB_REF_NAME — Portable & Standalone Installer" `
-            --notes "Automated Windows x64 build for Nothing X for Windows $env:GITHUB_REF_NAME (Portable & per-user NSIS Standalone Installer). Interactive preview: https://damian-hijack.github.io/nothing-x-windows/ — See README.md for features, supported devices, and checksum verification."
+            --title "Nothing X for Windows $env:GITHUB_REF_NAME" `
+            @notesArgs
