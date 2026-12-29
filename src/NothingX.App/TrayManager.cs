@@ -194,7 +194,7 @@ public sealed class TrayManager : IDisposable
                     ? Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B)
                     : Color.FromArgb(98, baseColor.R, baseColor.G, baseColor.B);
                 Color amber = Color.FromArgb(245, 165, 36);
-                Color red = Color.FromArgb(224, 36, 45);
+                Color red = Color.FromArgb(255, 36, 46);
 
                 using var leftPath = CreateMiniBudPath(scale, mirroredRight: false);
                 using var rightPath = CreateMiniBudPath(scale, mirroredRight: true);
@@ -206,24 +206,15 @@ public sealed class TrayManager : IDisposable
 
                 if (key.ShowConnectedDot)
                 {
-                    float r = 1.8f * scale;
+                    float r = 2.85f * scale;
                     float cx = 12f * scale;
-                    float cy = 19.8f * scale;
+                    float cy = 20.1f * scale;
                     using var dotBrush = new SolidBrush(red);
                     g.FillEllipse(dotBrush, cx - r, cy - r, r * 2f, r * 2f);
                 }
             }
 
-            nint hIcon = bmp.GetHicon();
-            try
-            {
-                using var temp = Icon.FromHandle(hIcon);
-                return (Icon)temp.Clone();
-            }
-            finally
-            {
-                _ = DestroyIcon(hIcon);
-            }
+            return CreateDibIconFromBitmap(bmp);
         }
         catch
         {
@@ -239,7 +230,8 @@ public sealed class TrayManager : IDisposable
     };
 
     /// <summary>
-    /// Exact vector geometry matching Option 17 ("Dual Solid Mini-Buds") in a 24×24 viewBox.
+    /// Exact vector geometry matching Option 17 ("Dual Solid Mini-Buds") in a 24×24 viewBox,
+    /// with stems lifted slightly so the live status dot stays bold and crisp at 16–20 px.
     /// </summary>
     private static GraphicsPath CreateMiniBudPath(float s, bool mirroredRight)
     {
@@ -247,24 +239,119 @@ public sealed class TrayManager : IDisposable
         float Y(float y) => y * s;
 
         var path = new GraphicsPath();
-        path.AddBezier(X(8.8f), Y(5.2f), X(6.7f), Y(5.2f), X(5.0f), Y(6.9f), X(5.0f), Y(9.0f));
-        path.AddBezier(X(5.0f), Y(9.0f), X(5.0f), Y(10.4f), X(5.8f), Y(11.6f), X(6.9f), Y(12.2f));
-        path.AddLine(X(6.9f), Y(12.2f), X(6.9f), Y(18.0f));
+        path.AddBezier(X(8.8f), Y(4.6f), X(6.6f), Y(4.6f), X(4.9f), Y(6.3f), X(4.9f), Y(8.4f));
+        path.AddBezier(X(4.9f), Y(8.4f), X(4.9f), Y(9.8f), X(5.7f), Y(11.0f), X(6.9f), Y(11.6f));
+        path.AddLine(X(6.9f), Y(11.6f), X(6.9f), Y(16.0f));
 
         if (!mirroredRight)
         {
-            path.AddArc(6.9f * s, 16.5f * s, 3.0f * s, 3.0f * s, 180f, -180f);
+            path.AddArc(6.9f * s, 14.5f * s, 3.0f * s, 3.0f * s, 180f, -180f);
         }
         else
         {
-            path.AddArc(14.1f * s, 16.5f * s, 3.0f * s, 3.0f * s, 0f, 180f);
+            path.AddArc(14.1f * s, 14.5f * s, 3.0f * s, 3.0f * s, 0f, 180f);
         }
 
-        path.AddLine(X(9.9f), Y(18.0f), X(9.9f), Y(12.6f));
-        path.AddBezier(X(9.9f), Y(12.6f), X(10.7f), Y(12.2f), X(11.2f), Y(11.4f), X(11.2f), Y(10.4f));
-        path.AddBezier(X(11.2f), Y(10.4f), X(11.2f), Y(7.5f), X(10.2f), Y(5.2f), X(8.8f), Y(5.2f));
+        path.AddLine(X(9.9f), Y(16.0f), X(9.9f), Y(12.0f));
+        path.AddBezier(X(9.9f), Y(12.0f), X(10.7f), Y(11.6f), X(11.2f), Y(10.8f), X(11.2f), Y(9.8f));
+        path.AddBezier(X(11.2f), Y(9.8f), X(11.2f), Y(6.9f), X(10.2f), Y(4.6f), X(8.8f), Y(4.6f));
         path.CloseFigure();
         return path;
+    }
+
+    /// <summary>
+    /// Encodes a 32-bit BGRA bitmap into a lossless Windows-spec DIB ICO (planes=1, bpp=32,
+    /// bottom-up XOR + 1-bit AND mask) so NotifyIcon keeps full anti-aliased RGBA alpha
+    /// instead of losing edge clarity through Bitmap.GetHicon().
+    /// </summary>
+    private static Icon CreateDibIconFromBitmap(Bitmap bmp)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        var rect = new Rectangle(0, 0, w, h);
+        var data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        byte[] src;
+        try
+        {
+            src = new byte[Math.Abs(data.Stride) * h];
+            Marshal.Copy(data.Scan0, src, 0, src.Length);
+        }
+        finally
+        {
+            bmp.UnlockBits(data);
+        }
+
+        int stride = data.Stride;
+        int xorLen = w * h * 4;
+        int andRowBytes = ((w + 31) / 32) * 4;
+        int andLen = andRowBytes * h;
+        byte[] xor = new byte[xorLen];
+        byte[] andMask = new byte[andLen];
+
+        int dst = 0;
+        for (int y = h - 1; y >= 0; y--)
+        {
+            int srcRow = y * stride;
+            int andRow = (h - 1 - y) * andRowBytes;
+            for (int x = 0; x < w; x++)
+            {
+                int si = srcRow + (x * 4);
+                byte b = src[si];
+                byte g = src[si + 1];
+                byte r = src[si + 2];
+                byte a = src[si + 3];
+                if (a == 0)
+                {
+                    andMask[andRow + (x >> 3)] |= (byte)(0x80 >> (x & 7));
+                }
+                else
+                {
+                    xor[dst] = b;
+                    xor[dst + 1] = g;
+                    xor[dst + 2] = r;
+                    xor[dst + 3] = a;
+                }
+                dst += 4;
+            }
+        }
+
+        using var ms = new MemoryStream(6 + 16 + 40 + xorLen + andLen);
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            // ICONDIR
+            bw.Write((ushort)0); // reserved
+            bw.Write((ushort)1); // type = icon
+            bw.Write((ushort)1); // count = 1
+
+            // ICONDIRENTRY
+            bw.Write((byte)(w >= 256 ? 0 : w));
+            bw.Write((byte)(h >= 256 ? 0 : h));
+            bw.Write((byte)0);   // palette
+            bw.Write((byte)0);   // reserved
+            bw.Write((ushort)1); // planes
+            bw.Write((ushort)32);// bpp
+            bw.Write((uint)(40 + xorLen + andLen));
+            bw.Write((uint)22);  // offset
+
+            // BITMAPINFOHEADER
+            bw.Write((uint)40);
+            bw.Write(w);
+            bw.Write(h * 2);
+            bw.Write((ushort)1);
+            bw.Write((ushort)32);
+            bw.Write((uint)0);
+            bw.Write((uint)(xorLen + andLen));
+            bw.Write(0);
+            bw.Write(0);
+            bw.Write((uint)0);
+            bw.Write((uint)0);
+
+            bw.Write(xor);
+            bw.Write(andMask);
+        }
+
+        ms.Position = 0;
+        return new Icon(ms);
     }
 
     private static bool ReadTaskbarIsLight()
@@ -349,7 +436,4 @@ public sealed class TrayManager : IDisposable
         _iconCache.Clear();
         _fallbackIcon.Dispose();
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(nint hIcon);
 }

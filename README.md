@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.3</strong></a> ·
+  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.4</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/"><strong>Try the Web Preview</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/tray-preview.html"><strong>Tray Popup Preview</strong></a> ·
   <a href="#supported-devices"><strong>Supported Devices</strong></a>
@@ -55,7 +55,7 @@ Every button in the app controls something that actually works over Bluetooth SP
 
 ---
 
-## Downloads (v1.3.3)
+## Downloads (v1.3.4)
 
 Grab the latest build from the **[Releases page](https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest)**:
 
