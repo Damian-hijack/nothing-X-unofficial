@@ -250,6 +250,32 @@ public class SessionAndSimulatorTests
         Assert.Contains(session.GetLogs(), l => l.Direction == "WARN" && l.Summary.Contains("Ring command not acknowledged"));
     }
 
+    [Fact]
+    public async Task UpdateSettings_LaunchOnStartupFailure_DoesNotMutateSetting()
+    {
+        var settings = new AppSettings { LaunchOnStartup = false };
+        await using var session = new NothingDeviceSession(settings);
+        string tempDir = Path.Combine(Path.GetTempPath(), $"nothingx-test-{Guid.NewGuid():N}");
+        try
+        {
+            var bridge = new AppBridgeHandler(
+                session,
+                settings,
+                tempDir,
+                _ => new TrackingTransport(),
+                setStartupAction: _ => throw new InvalidOperationException("Registry denied"));
+
+            var resp = await bridge.HandleAsync("""{"id":"1","action":"updateSettings","payload":{"launchOnStartup":true}}""");
+            Assert.False(resp.Ok);
+            Assert.Contains("Registry denied", resp.Error);
+            Assert.False(settings.LaunchOnStartup);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
     private sealed class TrackingTransport : INothingTransport
     {
         private readonly Func<Task>? _onConnect;

@@ -63,7 +63,7 @@
   let isPortableMode = true;
   let isDeveloperMode = false;
   let logsLoaded = false;
-  let appVersion = "1.3.5";
+  let appVersion = "1.3.6";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;
@@ -787,12 +787,17 @@
   }
 
   async function saveSettings(patch) {
+    const prev = { ...settings };
     Object.assign(settings, patch);
     if ("theme" in patch) applyTheme(settings.theme);
     renderSettings();
     const updated = await safeRpc("updateSettings", patch);
     if (updated && typeof updated === "object") {
       settings = updated;
+      renderSettings();
+    } else {
+      settings = prev;
+      if ("theme" in patch) applyTheme(settings.theme);
       renderSettings();
     }
   }

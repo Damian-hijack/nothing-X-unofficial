@@ -2,10 +2,10 @@
 ; Builds both self-contained (zero runtime required) and lite (framework-dependent) installers.
 
 !ifndef APP_VERSION
-  !define APP_VERSION "1.3.5"
+  !define APP_VERSION "1.3.6"
 !endif
 !ifndef APP_VERSION_QUAD
-  !define APP_VERSION_QUAD "1.3.5.0"
+  !define APP_VERSION_QUAD "1.3.6.0"
 !endif
 !ifndef APP_NAME
   !define APP_NAME "Nothing X"

@@ -186,8 +186,9 @@ public sealed class AppBridgeHandler
             if (obj.TryGetProperty("startMinimizedToTray", out var sm)) _settings.StartMinimizedToTray = sm.GetBoolean();
             if (obj.TryGetProperty("launchOnStartup", out var ls))
             {
-                _settings.LaunchOnStartup = ls.GetBoolean();
-                _setStartupAction?.Invoke(_settings.LaunchOnStartup);
+                bool enable = ls.GetBoolean();
+                _setStartupAction?.Invoke(enable);
+                _settings.LaunchOnStartup = enable;
             }
             if (obj.TryGetProperty("rememberLowLatencyPerDevice", out var rl)) _settings.RememberLowLatencyPerDevice = rl.GetBoolean();
             if (obj.TryGetProperty("simulatorMode", out var sim))

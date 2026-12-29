@@ -973,7 +973,7 @@ html.window-maximized .log-row { grid-template-columns: 76px 56px 1fr; gap: 10px
         <div class="card span-6">
           <div class="card-header">
             <span class="card-label"><span class="dot red"></span>Desktop Preferences</span>
-            <span class="chip" id="versionChip">PREVIEW v1.3.5</span>
+            <span class="chip" id="versionChip">PREVIEW v1.3.6</span>
           </div>
           <div class="switch-list">
             <div class="switch-row">
@@ -1200,11 +1200,11 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
     emit({ type: "log", data: entry });
   }
   function pushWindowState() {
-    emit({ type: "windowState", data: { isMaximized: false, isPortable: true, appVersion: "1.3.5" } });
+    emit({ type: "windowState", data: { isMaximized: false, isPortable: true, appVersion: "1.3.6" } });
     const badge = document.getElementById("modeBadge");
     if (badge) badge.textContent = "UI PREVIEW";
     const ver = document.getElementById("versionChip");
-    if (ver) ver.textContent = "PREVIEW v1.3.5";
+    if (ver) ver.textContent = "PREVIEW v1.3.6";
     const infoLabel = document.getElementById("variantInfoLabel");
     if (infoLabel) infoLabel.textContent = "Interactive Web Preview";
     const infoBody = document.getElementById("variantInfoBody");

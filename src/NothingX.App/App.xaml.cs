@@ -61,6 +61,18 @@ public partial class App : WpfApp
                 LogError("CustomProfilesLoad", ex);
             }
 
+            if (settings.LaunchOnStartup)
+            {
+                try
+                {
+                    StartupManager.SyncEnabledPath(installedMode: !portableMode);
+                }
+                catch (Exception ex)
+                {
+                    LogError("StartupSync", ex);
+                }
+            }
+
             _mainWindow = new MainWindow(settings, dataDir, portableMode, LogError);
             MainWindow = _mainWindow;
             if (!startMinimized && !settings.StartMinimizedToTray)

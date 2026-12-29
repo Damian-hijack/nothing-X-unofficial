@@ -47,6 +47,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _monitorCts;
     private bool _allowClose;
     private bool _webViewReady;
+    private bool _webViewInitialized;
+    private bool _btMonitorStarted;
     private bool _autoConnecting;
     private string _lastFailedMac = "";
     private int _addrInUseAttempts;
@@ -73,7 +75,7 @@ public partial class MainWindow : Window
             _settings,
             _dataDir,
             CreateTransport,
-            StartupManager.SetEnabled,
+            enabled => StartupManager.SetEnabled(enabled, installedMode: !_portableMode),
             ApplyWindowTheme,
             OpenWindowsBluetoothSettings);
 
@@ -94,6 +96,9 @@ public partial class MainWindow : Window
         StateChanged += MainWindow_StateChanged;
         ApplyWindowTheme(_settings.Theme);
         Loaded += MainWindow_Loaded;
+
+        // Start live Bluetooth detection immediately so the system tray updates even when launched minimized.
+        StartBluetoothAutoConnect();
     }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
@@ -119,7 +124,7 @@ public partial class MainWindow : Window
     private static string ResolveAppVersion()
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        return v is null ? "1.3.5" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        return v is null ? "1.3.6" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
     private void UpdateWindowFrameForState()
@@ -151,17 +156,36 @@ public partial class MainWindow : Window
             ? new SimulatedNothingDevice(_settings.PreferredSimulatorModelId)
             : new WinRtRfcommTransport();
 
+    private void StartBluetoothAutoConnect()
+    {
+        if (_btMonitorStarted) return;
+        _btMonitorStarted = true;
+        if (_settings.AutoConnect)
+        {
+            _ = AutoConnectAsync(logIdle: true);
+        }
+        StartBluetoothMonitor();
+    }
+
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         try
         {
             FitToWorkArea();
-            await InitializeWebViewAsync();
-            if (_settings.AutoConnect)
+            if (!_webViewInitialized)
             {
-                _ = AutoConnectAsync(logIdle: true);
+                _webViewInitialized = true;
+                try
+                {
+                    await InitializeWebViewAsync();
+                }
+                catch
+                {
+                    _webViewInitialized = false;
+                    throw;
+                }
             }
-            StartBluetoothMonitor();
+            StartBluetoothAutoConnect();
         }
         catch (WebView2RuntimeNotFoundException ex)
         {

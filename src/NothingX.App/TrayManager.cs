@@ -30,6 +30,7 @@ public sealed class TrayManager : IDisposable
     private readonly TrayPopupWindow _popup;
     private readonly Action _showWindow;
     private readonly Icon _fallbackIcon;
+    private readonly TaskbarCreatedWatcher _taskbarWatcher;
     private readonly Dictionary<TrayIconKey, Icon> _iconCache = new();
     private DeviceStateSnapshot _lastState;
     private DateTime _suppressToggleUntil = DateTime.MinValue;
@@ -55,8 +56,25 @@ public sealed class TrayManager : IDisposable
         _notifyIcon.MouseUp += NotifyIcon_MouseUp;
         _notifyIcon.DoubleClick += NotifyIcon_DoubleClick;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        _taskbarWatcher = new TaskbarCreatedWatcher(RestoreNotifyIcon);
 
         Update(session.State);
+    }
+
+    private void RestoreNotifyIcon()
+    {
+        if (_disposed) return;
+        try
+        {
+            _notifyIcon.Visible = false;
+            _notifyIcon.Icon = GetOrCreateIcon(ResolveIconKey(_lastState));
+            UpdateTooltip(_lastState);
+            _notifyIcon.Visible = true;
+        }
+        catch
+        {
+            // Ignore transient shell errors while Explorer is restarting.
+        }
     }
 
     public void Update(DeviceStateSnapshot state)
@@ -423,6 +441,7 @@ public sealed class TrayManager : IDisposable
         _disposed = true;
 
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        _taskbarWatcher.Dispose();
         _notifyIcon.Visible = false;
         _notifyIcon.MouseUp -= NotifyIcon_MouseUp;
         _notifyIcon.DoubleClick -= NotifyIcon_DoubleClick;
@@ -435,5 +454,53 @@ public sealed class TrayManager : IDisposable
         }
         _iconCache.Clear();
         _fallbackIcon.Dispose();
+    }
+
+    /// <summary>
+    /// Invisible top-level helper window that receives Windows' TaskbarCreated broadcast
+    /// even when the main WPF window has never been shown (e.g. launched minimized at boot).
+    /// </summary>
+    private sealed class TaskbarCreatedWatcher : Forms.NativeWindow, IDisposable
+    {
+        private readonly int _taskbarCreatedMsg;
+        private readonly Action _onTaskbarCreated;
+        private bool _disposed;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int RegisterWindowMessage(string lpString);
+
+        public TaskbarCreatedWatcher(Action onTaskbarCreated)
+        {
+            _onTaskbarCreated = onTaskbarCreated;
+            _taskbarCreatedMsg = RegisterWindowMessage("TaskbarCreated");
+
+            var cp = new Forms.CreateParams
+            {
+                Caption = "NothingX_TaskbarWatcher",
+                Width = 0,
+                Height = 0,
+                ExStyle = 0x00000080 // WS_EX_TOOLWINDOW (keeps out of Alt+Tab)
+            };
+            CreateHandle(cp);
+        }
+
+        protected override void WndProc(ref Forms.Message m)
+        {
+            if (!_disposed && _taskbarCreatedMsg != 0 && m.Msg == _taskbarCreatedMsg)
+            {
+                _onTaskbarCreated();
+            }
+            base.WndProc(ref m);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            if (Handle != IntPtr.Zero)
+            {
+                DestroyHandle();
+            }
+        }
     }
 }
