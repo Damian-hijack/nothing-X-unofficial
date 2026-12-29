@@ -1,18 +1,18 @@
-Quick bug-fix update (**v1.3.6**) focused on startup and background tray behavior!
+Small bug-fix release (**v1.3.6**) to smooth out two annoying things with startup and the system tray.
 
 ### What's fixed
-- **Launch on Windows startup actually works reliably now:** Fixed a few edge cases that could stop Nothing X from launching when you sign in to Windows. It now creates the Windows startup entry cleanly, includes the right portable/installer mode flag, clears any leftover disabled flag in Windows Startup settings when you turn the toggle on, and automatically updates the path if you move or replace the app. If saving the startup setting ever fails, the toggle now flips back instead of pretending it worked.
-- **System tray spots your earbuds right away (even without opening the app):** Previously, background Bluetooth scanning didn't kick in until you opened the main window at least once. Now it starts immediately in the background as soon as Nothing X launches — even when minimized to the tray on boot — so the red dot and battery tooltip update as soon as your earbuds connect.
-- **Tray icon stays visible after boot:** Added a safeguard so the tray icon automatically reappears if Nothing X starts before the Windows taskbar finishes loading (or if Explorer restarts).
+- **Startup on boot now works properly:** Fixed a few Windows quirks that could stop Nothing X from opening when you sign in. Turning on **Launch on Windows Startup** now writes a clean startup entry (with the right portable/installer flag), clears any old disabled entry stuck in Windows Startup settings, and keeps the path updated if you ever move or replace the app. If Windows blocks saving the setting for any reason, the toggle flips back instead of acting like it worked.
+- **Tray icon picks up your earbuds automatically:** Before this fix, the app didn't start watching Bluetooth until you opened the main window at least once. Now it starts listening in the background right away — even if Nothing X starts minimized in the tray — so the red dot and battery levels show up as soon as your earbuds connect.
+- **Tray icon doesn't disappear after boot:** If Nothing X starts up before the Windows taskbar finishes loading (or if Explorer restarts), the tray icon now pops right back in instead of vanishing.
 
-> **Quick tip:** After updating, toggle **Launch on Windows Startup** off and back on once in **Settings** so Windows picks up the fresh startup entry.
+> **Heads-up:** After updating, flip **Launch on Windows Startup** off and back on once in **Settings** so Windows saves the fresh startup entry.
 
-### Which file should I download?
-- **`NothingX-Portable-win-x64.exe`** — Just download and run, no install needed (everything bundled)
-- **`NothingX-Portable-win-x64.zip`** — Same portable app in a zip file
+### Downloads
+- **`NothingX-Portable-win-x64.exe`** — Download and run, nothing to install (everything's bundled)
+- **`NothingX-Portable-win-x64.zip`** — Same portable build in a zip
 - **`NothingX-Portable-win-x64-lite.zip`** — Smaller portable build if you already have the .NET 10 Desktop Runtime
-- **`NothingX-Setup-win-x64.exe`** — Standard Windows installer with shortcuts and uninstall (no admin needed)
+- **`NothingX-Setup-win-x64.exe`** — Regular Windows installer with shortcuts and uninstall (no admin needed)
 - **`NothingX-Setup-win-x64-lite.exe`** — Smaller installer if you already have the .NET 10 Desktop Runtime
-- **`SHA256SUMS.txt`** — File checksums if you want to verify your download
+- **`SHA256SUMS.txt`** — Checksums if you want to double-check your download
 
-You can also try the [interactive web preview](https://damian-hijack.github.io/nothing-X-unofficial/) before downloading.
+Want to look around first? Check out the [live web preview](https://damian-hijack.github.io/nothing-X-unofficial/).
