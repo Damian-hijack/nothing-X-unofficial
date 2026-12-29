@@ -1,10 +1,13 @@
-## What's Changed in v1.3.2
+## What's Changed in v1.3.3
 
-### Fixes
-- **System tray flyout pills (teardrop shape fix):** Replaced WPF's distorted `CornerRadius="999"` with a true stadium capsule radius (`min(width, height) / 2`) across the header pill, ANC selector, equalizer button, battery bars, toggle switches, and footer buttons (`Open Nothing X`, `Ring`, `Quit`) so they render with clean rounded caps at any DPI.
-- **Equalizer Studio wave & presets:** Fixed the EQ curve staying flat when switching between presets. All built-in presets (`Balanced`, `Voice`, `More Treble`, `More Bass`, `Dirac Opteo`, `Rock`, `Electronic`, `Pop`, `Enhance Vocals`, `Classical`) now smoothly morph the curve and sync the Bass / Mid / Treble sliders and readouts, with a `PRESET PREVIEW` / `CUSTOM` indicator (since earbud firmware reports only the preset index). Dragging a node or slider while on a built-in preset seeds from the current curve and automatically switches to **Custom**.
-- **Ring Left / Right reliability & state sync:** Added `0x4002` (`ReadFindState`) decoding and refresh polling, awaited `0x7002` ACKs with automatic rollback + `WARN` log diagnostics (and toast notifications) if the earbuds do not acknowledge, guarded rollback against mid-write disconnects, and serialized Left / Right ring commands from the system tray flyout.
-- **Cleaner standalone installer header:** Removed the `INSTALLED` badge from the standalone installer build (and removed `INSTALLED` from the Settings version chip), keeping the `PORTABLE` badge exclusively for portable builds.
+### New & Updated
+- **Updated app logo:** Replaced the app icon with the new Glyph-styled earbud artwork across the executable, taskbar button, window title bar, installer/uninstaller (`7`-frame `app.ico` from `16` to `256 px`), `README.md`, and web/preview favicons.
+- **Blended Windows 11 system tray icon (Option 17 — Dual Solid Mini-Buds):** Replaced the detailed tray bitmap + heavy corner dot with crisp, native monochrome vector mini-buds rendered at exact `SystemInformation.SmallIconSize`:
+  - Auto-adapts live to Windows Dark/Light taskbar themes (`SystemUsesLightTheme` + `UserPreferenceChanged`) — crisp white on dark taskbars, charcoal on light taskbars.
+  - Per-bud status states: dimmed when idle/disconnected, solid with a centered Nothing Red dot when connected, amber (`#F5A524`) on whichever bud drops to `≤20%` (or both for over-ear/neckband), and individual dimming if one bud is offline.
+  - Cached `Icon` handles with proper disposal and event cleanup.
+
+*(Includes all `v1.3.2` fixes: stadium capsule tray flyout corners, Equalizer Studio preset curves & auto-switch to Custom, Ring L/R `0x4002` sync & ACK rollback, and clean standalone installer header.)*
 
 ### Downloads
 - **`NothingX-Portable-win-x64.exe`** — Single-file portable app (self-contained, no install)

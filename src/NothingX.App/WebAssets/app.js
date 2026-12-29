@@ -61,7 +61,7 @@
   };
 
   let isPortableMode = true;
-  let appVersion = "1.3.2";
+  let appVersion = "1.3.3";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;
