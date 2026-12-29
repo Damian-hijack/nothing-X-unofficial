@@ -729,7 +729,6 @@ html.window-maximized .log-row { grid-template-columns: 76px 56px 1fr; gap: 10px
 
       <nav class="nav-pills" role="tablist">
         <button class="nav-btn active" data-view="device">Device</button>
-        <button class="nav-btn" data-view="logs">Logs</button>
         <button class="nav-btn" data-view="settings">Settings</button>
       </nav>
 
@@ -749,15 +748,6 @@ html.window-maximized .log-row { grid-template-columns: 76px 56px 1fr; gap: 10px
           <button class="win-btn" id="winMinBtn" title="Minimize" aria-label="Minimize">
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <path d="M2 6h8"></path>
-            </svg>
-          </button>
-          <button class="win-btn" id="winMaxBtn" title="Maximize" aria-label="Maximize">
-            <svg class="win-icon-max" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
-              <rect x="2" y="2" width="8" height="8" rx="1.4"></rect>
-            </svg>
-            <svg class="win-icon-restore hidden" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">
-              <rect x="1.8" y="3.8" width="6.4" height="6.4" rx="1.1"></rect>
-              <path d="M4.2 3.8V2.9a1.1 1.1 0 0 1 1.1-1.1h4a1.1 1.1 0 0 1 1.1 1.1v4a1.1 1.1 0 0 1-1.1 1.1H8.2"></path>
             </svg>
           </button>
           <button class="win-btn close" id="winCloseBtn" title="Close to tray (Quit from tray icon)" aria-label="Close to tray">
@@ -977,27 +967,13 @@ html.window-maximized .log-row { grid-template-columns: 76px 56px 1fr; gap: 10px
       </div>
     </section>
 
-    <!-- VIEW 3: LOGS -->
-    <section class="view" id="view-logs">
-      <div class="card fill-panel">
-        <div class="card-header">
-          <span class="card-label"><span class="dot red"></span>Bluetooth SPP Diagnostics Log</span>
-          <div style="display:flex; gap:6px;">
-            <button class="btn sm" id="copyLogsBtn">Copy</button>
-            <button class="btn sm danger" id="clearLogsBtn">Clear</button>
-          </div>
-        </div>
-        <div class="log-box" id="logBox"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 4: SETTINGS -->
+    <!-- VIEW 3: SETTINGS -->
     <section class="view" id="view-settings">
       <div class="bento-grid fill-panel">
         <div class="card span-6">
           <div class="card-header">
             <span class="card-label"><span class="dot red"></span>Desktop Preferences</span>
-            <span class="chip" id="versionChip">PORTABLE v1.2.0</span>
+            <span class="chip" id="versionChip">PREVIEW v1.3.5</span>
           </div>
           <div class="switch-list">
             <div class="switch-row">
@@ -1224,11 +1200,11 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
     emit({ type: "log", data: entry });
   }
   function pushWindowState() {
-    emit({ type: "windowState", data: { isMaximized: maximized, isPortable: true, appVersion: "1.3.4" } });
+    emit({ type: "windowState", data: { isMaximized: false, isPortable: true, appVersion: "1.3.5" } });
     const badge = document.getElementById("modeBadge");
     if (badge) badge.textContent = "UI PREVIEW";
     const ver = document.getElementById("versionChip");
-    if (ver) ver.textContent = "PREVIEW v1.2.0";
+    if (ver) ver.textContent = "PREVIEW v1.3.5";
     const infoLabel = document.getElementById("variantInfoLabel");
     if (infoLabel) infoLabel.textContent = "Interactive Web Preview";
     const infoBody = document.getElementById("variantInfoBody");
@@ -1241,7 +1217,7 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
       postMessage(raw) {
         const msg = JSON.parse(raw);
         const { id, action, payload } = msg;
-        if (action === "windowToggleMaximize") { maximized = !maximized; pushWindowState(); return; }
+        if (action === "windowToggleMaximize") return;
         if (action === "windowMinimize") { pushLog("SIM", "Minimize clicked (native WPF action on Windows)"); return; }
         if (action === "windowClose") { pushLog("SIM", "Close to System Tray clicked (native WPF action on Windows)"); return; }
         if (action === "windowDrag") return;
@@ -1415,16 +1391,8 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
     document.title = "Nothing X for Windows — Web Preview";
   }
 
-  function applyWindowMaximized(isMaximized) {
-    document.documentElement.classList.toggle("window-maximized", !!isMaximized);
-    const btn = document.getElementById("winMaxBtn");
-    if (!btn) return;
-    const maxIcon = btn.querySelector(".win-icon-max");
-    const restoreIcon = btn.querySelector(".win-icon-restore");
-    if (maxIcon) maxIcon.classList.toggle("hidden", !!isMaximized);
-    if (restoreIcon) restoreIcon.classList.toggle("hidden", !isMaximized);
-    btn.title = isMaximized ? "Restore" : "Maximize";
-    btn.setAttribute("aria-label", isMaximized ? "Restore" : "Maximize");
+  function applyWindowMaximized() {
+    document.documentElement.classList.remove("window-maximized");
   }
 
   function rpc(action, payload = {}) {
@@ -1790,7 +1758,7 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
     }).join("");
     document.querySelectorAll("[data-dual-mac]").forEach(btn => btn.addEventListener("click", async () => {
       const ok = await controlRpc("setDualConnect", { mac: btn.dataset.dualMac, connect: btn.dataset.dualConn === "true" });
-      if (ok === false) showToast("Earbuds did not acknowledge host switch — see Logs");
+      if (ok === false) showToast("Earbuds did not acknowledge host switch");
     }));
 
     const emptyHint = document.getElementById("dualEmptyHint");
@@ -1800,13 +1768,13 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
         : (!f.dualConnection
           ? `${p?.displayName || "This model"} does not expose multipoint host switching over SPP.`
           : (!state.dualConnectionStatusKnown
-            ? "Reading Dual Connection status from earbuds… check Logs tab for 0x4027 / 0x4028 if empty."
+            ? "Reading Dual Connection status from earbuds…"
             : (state.dualConnectionEnabled
               ? "Dual Connection is enabled. No paired host entries were reported by the earbuds."
               : "Dual Connection is disabled. Enable it in Controls to manage 2 paired hosts.")));
       emptyHint.classList.remove("hidden");
     } else if (state.dualConnectionStatusKnown && !state.dualConnectionEnabled) {
-      emptyHint.textContent = "Hosts reported while Dual Connect toggle reads off — check 0x4027 in Logs.";
+      emptyHint.textContent = "Hosts reported while Dual Connect toggle reads off.";
       emptyHint.classList.remove("hidden");
     } else {
       emptyHint.classList.add("hidden");
@@ -1916,7 +1884,7 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
         } catch (err) {
           btn.disabled = false;
           btn.textContent = "Connect";
-          showToast(err?.message || "Connection failed — see Logs tab");
+          showToast(err?.message || "Connection failed");
         }
       });
     });
@@ -1949,18 +1917,13 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
       if (e.key === "Escape" && document.getElementById("view-hub").classList.contains("active")) switchView("device");
     });
     document.getElementById("winMinBtn")?.addEventListener("click", () => postWindowAction("windowMinimize"));
-    document.getElementById("winMaxBtn")?.addEventListener("click", () => postWindowAction("windowToggleMaximize"));
     document.getElementById("winCloseBtn")?.addEventListener("click", () => postWindowAction("windowClose"));
 
     const topbar = document.querySelector(".topbar");
     topbar?.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
       if (e.target.closest("button, a, input, select, .nav-pills, .win-controls, .icon-btn")) return;
-      if (e.detail === 2) {
-        postWindowAction("windowToggleMaximize");
-      } else {
-        postWindowAction("windowDrag");
-      }
+      postWindowAction("windowDrag");
     });
 
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
@@ -2019,18 +1982,6 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
       });
     });
 
-    document.getElementById("copyLogsBtn").addEventListener("click", () => {
-      const text = logs.map(l => `[${l.timestamp}] ${l.direction} ${l.summary} ${l.hex || ""}`).join("\n");
-      navigator.clipboard?.writeText(text);
-      showToast("Diagnostics Copied");
-    });
-    document.getElementById("clearLogsBtn").addEventListener("click", async () => {
-      await safeRpc("clearLogs");
-      logs = [];
-      renderLogs();
-      showToast("Logs Cleared");
-    });
-
     document.getElementById("setThemeLight").addEventListener("change", e => saveSettings({ theme: e.target.checked ? "light" : "dark" }));
     document.getElementById("setAutoConnect").addEventListener("change", e => saveSettings({ autoConnect: e.target.checked }));
     document.getElementById("setStartMinimized").addEventListener("change", e => saveSettings({ startMinimizedToTray: e.target.checked }));
@@ -2053,14 +2004,9 @@ window.__PREVIEW_IMAGES__ = {"img/cmf_buds.webp": "data:image/webp;base64,UklGRh
       const loadedState = await safeRpc("getState");
       if (loadedState && typeof loadedState === "object") state = loadedState;
     } catch { }
-    try {
-      const loadedLogs = await safeRpc("getLogs");
-      if (Array.isArray(loadedLogs)) logs = loadedLogs;
-    } catch { }
 
     renderSettings();
     renderAll();
-    renderLogs();
     scanDevices();
   }
 

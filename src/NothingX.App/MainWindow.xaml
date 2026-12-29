@@ -8,12 +8,12 @@
         Width="1160" Height="700"
         MinWidth="920" MinHeight="580"
         WindowStyle="None"
-        ResizeMode="CanResize"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="#050506">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0"
-                            ResizeBorderThickness="6"
+                            ResizeBorderThickness="0"
                             CornerRadius="0"
                             GlassFrameThickness="1"
                             UseAeroCaptionButtons="False" />

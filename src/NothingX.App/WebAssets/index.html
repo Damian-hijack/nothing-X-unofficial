@@ -21,7 +21,7 @@
 
       <nav class="nav-pills" role="tablist">
         <button class="nav-btn active" data-view="device">Device</button>
-        <button class="nav-btn" data-view="logs">Logs</button>
+        <button class="nav-btn hidden" data-view="logs" id="logsNavBtn">Logs</button>
         <button class="nav-btn" data-view="settings">Settings</button>
       </nav>
 
@@ -41,15 +41,6 @@
           <button class="win-btn" id="winMinBtn" title="Minimize" aria-label="Minimize">
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
               <path d="M2 6h8"></path>
-            </svg>
-          </button>
-          <button class="win-btn" id="winMaxBtn" title="Maximize" aria-label="Maximize">
-            <svg class="win-icon-max" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
-              <rect x="2" y="2" width="8" height="8" rx="1.4"></rect>
-            </svg>
-            <svg class="win-icon-restore hidden" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round">
-              <rect x="1.8" y="3.8" width="6.4" height="6.4" rx="1.1"></rect>
-              <path d="M4.2 3.8V2.9a1.1 1.1 0 0 1 1.1-1.1h4a1.1 1.1 0 0 1 1.1 1.1v4a1.1 1.1 0 0 1-1.1 1.1H8.2"></path>
             </svg>
           </button>
           <button class="win-btn close" id="winCloseBtn" title="Close to tray (Quit from tray icon)" aria-label="Close to tray">
@@ -290,7 +281,7 @@
         <div class="card span-6">
           <div class="card-header">
             <span class="card-label"><span class="dot red"></span>Desktop Preferences</span>
-            <span class="chip" id="versionChip">PORTABLE v1.3.4</span>
+            <span class="chip" id="versionChip">PORTABLE v1.3.5</span>
           </div>
           <div class="switch-list">
             <div class="switch-row">

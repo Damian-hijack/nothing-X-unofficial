@@ -61,7 +61,9 @@
   };
 
   let isPortableMode = true;
-  let appVersion = "1.3.4";
+  let isDeveloperMode = false;
+  let logsLoaded = false;
+  let appVersion = "1.3.5";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;
@@ -72,35 +74,66 @@
     }
   }
 
-  function renderVariantBadge() {
-    const badge = document.getElementById("modeBadge");
-    if (badge) {
-      badge.textContent = isPortableMode ? "PORTABLE" : "";
-      badge.classList.toggle("hidden", !isPortableMode);
+  function applyDeveloperMode() {
+    const navBtn = document.getElementById("logsNavBtn");
+    const viewLogs = document.getElementById("view-logs");
+    if (isDeveloperMode) {
+      if (navBtn) navBtn.classList.remove("hidden");
+      if (!logsLoaded && hasWebView2) {
+        logsLoaded = true;
+        safeRpc("getLogs").then(loadedLogs => {
+          if (Array.isArray(loadedLogs)) {
+            logs = loadedLogs;
+            renderLogs();
+          }
+        }).catch(() => { });
+      }
+      return;
     }
-    const ver = document.getElementById("versionChip");
-    if (ver) ver.textContent = isPortableMode ? `PORTABLE v${appVersion}` : `v${appVersion}`;
-    const infoTitle = document.getElementById("variantInfoLabel");
-    const infoBody = document.getElementById("variantInfoBody");
-    if (infoTitle) infoTitle.textContent = isPortableMode ? "Portable Info & Credits" : "Info & Credits";
-    if (infoBody) {
-      infoBody.innerHTML = isPortableMode
-        ? '<strong>True Single-EXE Portable:</strong> All UI assets &amp; fonts are embedded inside <code>NothingX-Portable-win-x64.exe</code>. Settings, cache, and custom JSON profiles live beside the executable in <code>.\\data\\</code> (read-only fallback: <code>%LocalAppData%\\NothingX\\</code>).'
-        : '<strong>Standalone Windows App:</strong> Per-user install under <code>%LocalAppData%\\Programs\\NothingX\\</code> with Start Menu &amp; Uninstall support. Settings, cache, and custom JSON profiles live in <code>%LocalAppData%\\NothingX\\</code>.';
+    if (navBtn) navBtn.remove();
+    if (viewLogs) viewLogs.remove();
+    logs = [];
+    if (!document.querySelector(".view.active")) {
+      switchView("device");
     }
-    document.title = isPortableMode ? "NOTHING X — Portable" : "NOTHING X";
   }
 
-  function applyWindowMaximized(isMaximized) {
-    document.documentElement.classList.toggle("window-maximized", !!isMaximized);
-    const btn = document.getElementById("winMaxBtn");
-    if (!btn) return;
-    const maxIcon = btn.querySelector(".win-icon-max");
-    const restoreIcon = btn.querySelector(".win-icon-restore");
-    if (maxIcon) maxIcon.classList.toggle("hidden", !!isMaximized);
-    if (restoreIcon) restoreIcon.classList.toggle("hidden", !isMaximized);
-    btn.title = isMaximized ? "Restore" : "Maximize";
-    btn.setAttribute("aria-label", isMaximized ? "Restore" : "Maximize");
+  function renderVariantBadge() {
+    const badge = document.getElementById("modeBadge");
+    const showBadge = isDeveloperMode || isPortableMode;
+    if (badge) {
+      badge.textContent = isDeveloperMode ? "DEVELOPER" : (isPortableMode ? "PORTABLE" : "");
+      badge.classList.toggle("hidden", !showBadge);
+    }
+    const ver = document.getElementById("versionChip");
+    if (ver) {
+      ver.textContent = isDeveloperMode
+        ? `DEVELOPER v${appVersion}`
+        : (isPortableMode ? `PORTABLE v${appVersion}` : `v${appVersion}`);
+    }
+    const infoTitle = document.getElementById("variantInfoLabel");
+    const infoBody = document.getElementById("variantInfoBody");
+    if (infoTitle) {
+      infoTitle.textContent = isDeveloperMode
+        ? "Developer Info & Credits"
+        : (isPortableMode ? "Portable Info & Credits" : "Info & Credits");
+    }
+    if (infoBody) {
+      if (isDeveloperMode) {
+        infoBody.innerHTML = '<strong>Developer Build:</strong> Private diagnostic build with the live Bluetooth SPP <strong>Logs</strong> tab enabled. Settings, cache, and custom JSON profiles live beside the executable in <code>.\\data\\</code> (read-only fallback: <code>%LocalAppData%\\NothingX\\</code>).';
+      } else if (isPortableMode) {
+        infoBody.innerHTML = '<strong>True Single-EXE Portable:</strong> All UI assets &amp; fonts are embedded inside <code>NothingX-Portable-win-x64.exe</code>. Settings, cache, and custom JSON profiles live beside the executable in <code>.\\data\\</code> (read-only fallback: <code>%LocalAppData%\\NothingX\\</code>).';
+      } else {
+        infoBody.innerHTML = '<strong>Standalone Windows App:</strong> Per-user install under <code>%LocalAppData%\\Programs\\NothingX\\</code> with Start Menu &amp; Uninstall support. Settings, cache, and custom JSON profiles live in <code>%LocalAppData%\\NothingX\\</code>.';
+      }
+    }
+    document.title = isDeveloperMode
+      ? "NOTHING X — Developer"
+      : (isPortableMode ? "NOTHING X — Portable" : "NOTHING X");
+  }
+
+  function applyWindowMaximized() {
+    document.documentElement.classList.remove("window-maximized");
   }
 
   function rpc(action, payload = {}) {
@@ -152,10 +185,13 @@
           renderAll();
         } else if (msg.type === "windowState" && msg.data) {
           if (typeof msg.data.isPortable === "boolean") isPortableMode = msg.data.isPortable;
+          if (typeof msg.data.isDeveloper === "boolean") isDeveloperMode = msg.data.isDeveloper;
           if (typeof msg.data.appVersion === "string" && msg.data.appVersion) appVersion = msg.data.appVersion;
           applyWindowMaximized(!!msg.data.isMaximized);
+          applyDeveloperMode();
           renderVariantBadge();
         } else if (msg.type === "log" && msg.data) {
+          if (!isDeveloperMode) return;
           logs.push(msg.data);
           if (logs.length > 300) logs.shift();
           renderLogs();
@@ -613,7 +649,7 @@
     }).join("");
     document.querySelectorAll("[data-dual-mac]").forEach(btn => btn.addEventListener("click", async () => {
       const ok = await controlRpc("setDualConnect", { mac: btn.dataset.dualMac, connect: btn.dataset.dualConn === "true" });
-      if (ok === false) showToast("Earbuds did not acknowledge host switch — see Logs");
+      if (ok === false) showToast(isDeveloperMode ? "Earbuds did not acknowledge host switch — see Logs" : "Earbuds did not acknowledge host switch");
     }));
 
     const emptyHint = document.getElementById("dualEmptyHint");
@@ -623,13 +659,17 @@
         : (!f.dualConnection
           ? `${p?.displayName || "This model"} does not expose multipoint host switching over SPP.`
           : (!state.dualConnectionStatusKnown
-            ? "Reading Dual Connection status from earbuds… check Logs tab for 0x4027 / 0x4028 if empty."
+            ? (isDeveloperMode
+              ? "Reading Dual Connection status from earbuds… check Logs tab for 0x4027 / 0x4028 if empty."
+              : "Reading Dual Connection status from earbuds…")
             : (state.dualConnectionEnabled
               ? "Dual Connection is enabled. No paired host entries were reported by the earbuds."
               : "Dual Connection is disabled. Enable it in Controls to manage 2 paired hosts.")));
       emptyHint.classList.remove("hidden");
     } else if (state.dualConnectionStatusKnown && !state.dualConnectionEnabled) {
-      emptyHint.textContent = "Hosts reported while Dual Connect toggle reads off — check 0x4027 in Logs.";
+      emptyHint.textContent = isDeveloperMode
+        ? "Hosts reported while Dual Connect toggle reads off — check 0x4027 in Logs."
+        : "Hosts reported while Dual Connect toggle reads off.";
       emptyHint.classList.remove("hidden");
     } else {
       emptyHint.classList.add("hidden");
@@ -697,6 +737,7 @@
   }
 
   function switchView(view) {
+    if (view === "logs" && !isDeveloperMode) view = "device";
     const navTarget = view === "hub" ? "device" : view;
     document.querySelectorAll(".nav-pills [data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === navTarget));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${view}`));
@@ -739,7 +780,7 @@
         } catch (err) {
           btn.disabled = false;
           btn.textContent = "Connect";
-          showToast(err?.message || "Connection failed — see Logs tab");
+          showToast(err?.message || (isDeveloperMode ? "Connection failed — see Logs tab" : "Connection failed"));
         }
       });
     });
@@ -772,18 +813,13 @@
       if (e.key === "Escape" && document.getElementById("view-hub").classList.contains("active")) switchView("device");
     });
     document.getElementById("winMinBtn")?.addEventListener("click", () => postWindowAction("windowMinimize"));
-    document.getElementById("winMaxBtn")?.addEventListener("click", () => postWindowAction("windowToggleMaximize"));
     document.getElementById("winCloseBtn")?.addEventListener("click", () => postWindowAction("windowClose"));
 
     const topbar = document.querySelector(".topbar");
     topbar?.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
       if (e.target.closest("button, a, input, select, .nav-pills, .win-controls, .icon-btn")) return;
-      if (e.detail === 2) {
-        postWindowAction("windowToggleMaximize");
-      } else {
-        postWindowAction("windowDrag");
-      }
+      postWindowAction("windowDrag");
     });
 
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
@@ -829,7 +865,9 @@
     const triggerRing = async (target, start) => {
       const ok = await controlRpc("ring", { target, start });
       if (ok === false) {
-        showToast("Earbuds did not respond to Ring — take out of case & check Logs (0xF002)");
+        showToast(isDeveloperMode
+          ? "Earbuds did not respond to Ring — take out of case & check Logs (0xF002)"
+          : "Earbuds did not respond to Ring — take both earbuds out of the case and try again");
       }
     };
     document.getElementById("ringLeftBtn").addEventListener("click", () => triggerRing("left", !state.isRingingLeft));
@@ -867,12 +905,12 @@
       });
     });
 
-    document.getElementById("copyLogsBtn").addEventListener("click", () => {
+    document.getElementById("copyLogsBtn")?.addEventListener("click", () => {
       const text = logs.map(l => `[${l.timestamp}] ${l.direction} ${l.summary} ${l.hex || ""}`).join("\n");
       navigator.clipboard?.writeText(text);
       showToast("Diagnostics Copied");
     });
-    document.getElementById("clearLogsBtn").addEventListener("click", async () => {
+    document.getElementById("clearLogsBtn")?.addEventListener("click", async () => {
       await safeRpc("clearLogs");
       logs = [];
       renderLogs();
@@ -901,14 +939,10 @@
       const loadedState = await safeRpc("getState");
       if (loadedState && typeof loadedState === "object") state = loadedState;
     } catch { }
-    try {
-      const loadedLogs = await safeRpc("getLogs");
-      if (Array.isArray(loadedLogs)) logs = loadedLogs;
-    } catch { }
 
     renderSettings();
     renderAll();
-    renderLogs();
+    if (isDeveloperMode) renderLogs();
     scanDevices();
   }
 

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.4</strong></a> ·
+  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.5</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/"><strong>Try the Web Preview</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/tray-preview.html"><strong>Tray Popup Preview</strong></a> ·
   <a href="#supported-devices"><strong>Supported Devices</strong></a>
@@ -22,7 +22,7 @@
 
 ## What it looks like
 
-I made this so I wouldn't have to keep grabbing my phone just to switch ANC, check battery levels, or toggle Low Latency while working on my PC. Everything sits on one screen with both Dark and Light modes, and the UI stretches nicely when you maximize the window.
+I made this so I wouldn't have to keep grabbing my phone just to switch ANC, check battery levels, or toggle Low Latency while working on my PC. Everything sits cleanly on one fixed-size screen with both Dark and Light modes.
 
 *(The screenshots below are rendered from the real app UI using sample battery/device data so you can see how it looks on Windows 11 — you can also click around in the [live web preview](https://damian-hijack.github.io/nothing-X-unofficial/).)*
 
@@ -51,11 +51,11 @@ Every button in the app controls something that actually works over Bluetooth SP
 - **Sound & extras:** Ultra Bass / Bass Enhance, Spatial Audio (Off / Fixed / Head Tracked), In-Ear Detection, Low Latency Mode (remembered per device), Find My Device ring, Case LED (Ear 1), Super Mic (Ear 3), Call Transparency, Long Power Mode, and Personal Sound Profile toggle (only shown if your earbuds already have one saved).
 - **Dual connection & multipoint:** Toggle Dual Connection on/off and view or switch paired hosts. If Windows reports *SPP channel busy* (`0x80072740`), it backs off cleanly instead of spamming reconnects — closing the Nothing X phone app usually frees the link right away.
 - **Smart Dial & gestures:** Read-only view of your current tap, pinch, and Smart Dial mappings.
-- **Desktop basics:** Frameless window with built-in minimize/maximize/close buttons, closes to the tray, optional launch on startup (off by default), dark/light mode, a connection switcher under **Switch**, and a live Bluetooth log tab when you need to troubleshoot.
+- **Desktop basics:** Frameless window with built-in minimize and close-to-tray buttons, optional launch on startup (off by default), dark/light mode, and a connection switcher under **Switch**.
 
 ---
 
-## Downloads (v1.3.4)
+## Downloads (v1.3.5)
 
 Grab the latest build from the **[Releases page](https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest)**:
 

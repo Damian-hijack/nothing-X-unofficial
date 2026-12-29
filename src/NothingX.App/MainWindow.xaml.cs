@@ -18,6 +18,11 @@ public partial class MainWindow : Window
 {
     private const int WmGetMinMaxInfo = 0x0024;
     private const int WmNcLButtonDown = 0x00A1;
+    private const int WmNcLButtonDblClk = 0x00A3;
+    private const int WmSysCommand = 0x0112;
+    private const long ScMaximize = 0xF030;
+    private const int GwlStyle = -16;
+    private const int WsMaximizeBox = 0x00010000;
     private const nint HtCaption = 0x0002;
     private const int VkLButton = 0x01;
     private const uint MonitorDefaultToNearest = 0x00000002;
@@ -26,6 +31,11 @@ public partial class MainWindow : Window
     private const int DwmwcpDoNotRound = 1;
     private const int DwmwcpRound = 2;
     private static readonly string AppVersion = ResolveAppVersion();
+#if DEVELOPER_BUILD
+    private const bool IsDeveloperBuild = true;
+#else
+    private const bool IsDeveloperBuild = false;
+#endif
 
     private readonly AppSettings _settings;
     private readonly string _dataDir;
@@ -90,12 +100,18 @@ public partial class MainWindow : Window
     {
         _hwnd = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+        DisableMaximizeBox(_hwnd);
         ApplyDwmAttributes(string.Equals(_settings.Theme, "light", StringComparison.OrdinalIgnoreCase));
         UpdateWindowFrameForState();
     }
 
     private void MainWindow_StateChanged(object? sender, EventArgs e)
     {
+        if (WindowState == WindowState.Maximized)
+        {
+            WindowState = WindowState.Normal;
+            return;
+        }
         UpdateWindowFrameForState();
         PushWindowState();
     }
@@ -103,14 +119,13 @@ public partial class MainWindow : Window
     private static string ResolveAppVersion()
     {
         var v = typeof(MainWindow).Assembly.GetName().Version;
-        return v is null ? "1.3.4" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        return v is null ? "1.3.5" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
     private void UpdateWindowFrameForState()
     {
-        bool maximized = WindowState == WindowState.Maximized;
-        WindowFrameBorder.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
-        WebView.Margin = maximized ? new Thickness(0) : new Thickness(4);
+        WindowFrameBorder.BorderThickness = new Thickness(1);
+        WebView.Margin = new Thickness(4);
         ApplyDwmAttributes(string.Equals(_settings.Theme, "light", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -122,8 +137,9 @@ public partial class MainWindow : Window
             type = "windowState",
             data = new
             {
-                isMaximized = WindowState == WindowState.Maximized,
+                isMaximized = false,
                 isPortable = _portableMode,
+                isDeveloper = IsDeveloperBuild,
                 appVersion = AppVersion
             }
         }, AppBridgeHandler.JsonOptions);
@@ -303,9 +319,6 @@ public partial class MainWindow : Window
                     WindowState = WindowState.Minimized;
                     return true;
                 case "windowToggleMaximize":
-                    WindowState = WindowState == WindowState.Maximized
-                        ? WindowState.Normal
-                        : WindowState.Maximized;
                     return true;
                 case "windowClose":
                     Close();
@@ -476,7 +489,7 @@ public partial class MainWindow : Window
 
     private void OnLogAdded(PacketLogEntry entry)
     {
-        if (!_webViewReady || _allowClose || Dispatcher.HasShutdownStarted) return;
+        if (!IsDeveloperBuild || !_webViewReady || _allowClose || Dispatcher.HasShutdownStarted) return;
         string json = JsonSerializer.Serialize(new { type = "log", data = entry }, AppBridgeHandler.JsonOptions);
         PostJsonToWebView(json);
     }
@@ -499,7 +512,9 @@ public partial class MainWindow : Window
             ? System.Drawing.Color.FromArgb(255, 239, 239, 235)
             : System.Drawing.Color.FromArgb(255, 5, 5, 6);
 
-        Title = _portableMode ? "NOTHING X [PORTABLE]" : "NOTHING X";
+        Title = IsDeveloperBuild
+            ? "NOTHING X [DEVELOPER]"
+            : (_portableMode ? "NOTHING X [PORTABLE]" : "NOTHING X");
         _tray?.UpdateTheme(theme);
         ApplyDwmAttributes(light);
     }
@@ -520,11 +535,29 @@ public partial class MainWindow : Window
         }
     }
 
+    private static void DisableMaximizeBox(nint hwnd)
+    {
+        if (hwnd == 0) return;
+        int style = GetWindowLong(hwnd, GwlStyle);
+        if ((style & WsMaximizeBox) != 0)
+        {
+            _ = SetWindowLong(hwnd, GwlStyle, style & ~WsMaximizeBox);
+        }
+    }
+
     private static nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
         if (msg == WmGetMinMaxInfo)
         {
             WmGetMinMaxInfoHandler(hwnd, lParam);
+            handled = true;
+        }
+        else if (msg == WmSysCommand && ((long)wParam & 0xFFF0) == ScMaximize)
+        {
+            handled = true;
+        }
+        else if (msg == WmNcLButtonDblClk && wParam == HtCaption)
+        {
             handled = true;
         }
         return 0;
@@ -601,6 +634,12 @@ public partial class MainWindow : Window
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetWindowLong(nint hWnd, int nIndex);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int SetWindowLong(nint hWnd, int nIndex, int dwNewLong);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
