@@ -11,20 +11,21 @@ using Forms = System.Windows.Forms;
 namespace NothingX.App;
 
 /// <summary>
-/// Windows System Tray manager using crisp monochrome "Dual Solid Mini-Buds" (Option 17)
-/// vector icons that blend natively with Windows 11 taskbar glyphs and auto-adapt to
-/// Dark/Light taskbar themes, paired with the frameless Nothing OS WPF flyout.
+/// Windows System Tray manager using Option J ("Nothing Ring + Live Dot") —
+/// a bold, dot-inspired monochrome outer ring that auto-adapts to Windows 11
+/// Dark/Light taskbar themes with a crisp centered status dot (red connected,
+/// amber low battery ≤20%, subtle muted dot when idle).
 /// </summary>
 public sealed class TrayManager : IDisposable
 {
-    private enum BudVisual
+    private enum RingStatus
     {
         Disconnected,
-        Normal,
+        Connected,
         Low
     }
 
-    private readonly record struct TrayIconKey(bool LightTaskbar, BudVisual Left, BudVisual Right, bool ShowConnectedDot);
+    private readonly record struct TrayIconKey(bool LightTaskbar, RingStatus Status);
 
     private readonly Forms.NotifyIcon _notifyIcon;
     private readonly TrayPopupWindow _popup;
@@ -151,30 +152,14 @@ public sealed class TrayManager : IDisposable
     {
         if (!state.IsConnected)
         {
-            return new TrayIconKey(_isLightTaskbar, BudVisual.Disconnected, BudVisual.Disconnected, ShowConnectedDot: false);
+            return new TrayIconKey(_isLightTaskbar, RingStatus.Disconnected);
         }
 
-        if (state.Battery.Stereo.Connected)
-        {
-            BudVisual v = state.Battery.Stereo.Level <= 20 ? BudVisual.Low : BudVisual.Normal;
-            return new TrayIconKey(_isLightTaskbar, v, v, ShowConnectedDot: v == BudVisual.Normal);
-        }
+        bool isLow = (state.Battery.Stereo.Connected && state.Battery.Stereo.Level <= 20)
+            || (state.Battery.Left.Connected && state.Battery.Left.Level <= 20)
+            || (state.Battery.Right.Connected && state.Battery.Right.Level <= 20);
 
-        // Before the initial 0x4007 battery reply arrives, show both buds connected.
-        if (!state.Battery.Left.Connected && !state.Battery.Right.Connected)
-        {
-            return new TrayIconKey(_isLightTaskbar, BudVisual.Normal, BudVisual.Normal, ShowConnectedDot: true);
-        }
-
-        BudVisual left = !state.Battery.Left.Connected
-            ? BudVisual.Disconnected
-            : state.Battery.Left.Level <= 20 ? BudVisual.Low : BudVisual.Normal;
-        BudVisual right = !state.Battery.Right.Connected
-            ? BudVisual.Disconnected
-            : state.Battery.Right.Level <= 20 ? BudVisual.Low : BudVisual.Normal;
-
-        bool showDot = left != BudVisual.Low && right != BudVisual.Low;
-        return new TrayIconKey(_isLightTaskbar, left, right, showDot);
+        return new TrayIconKey(_isLightTaskbar, isLow ? RingStatus.Low : RingStatus.Connected);
     }
 
     private Icon GetOrCreateIcon(TrayIconKey key)
@@ -184,12 +169,16 @@ public sealed class TrayManager : IDisposable
             return cached;
         }
 
-        Icon icon = BuildDualMiniBudsIcon(key);
+        Icon icon = BuildRingDotIcon(key);
         _iconCache[key] = icon;
         return icon;
     }
 
-    private Icon BuildDualMiniBudsIcon(TrayIconKey key)
+    /// <summary>
+    /// Exact vector geometry matching Option J ("Nothing Ring + Live Dot") in a 24×24 viewBox:
+    /// bold outer ring (r=8.6, stroke=4.2) + centered disc (r=4.0 live, r=2.2 idle).
+    /// </summary>
+    private Icon BuildRingDotIcon(TrayIconKey key)
     {
         try
         {
@@ -204,32 +193,29 @@ public sealed class TrayManager : IDisposable
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.CompositingQuality = CompositingQuality.HighQuality;
 
-                bool allIdle = key.Left == BudVisual.Disconnected && key.Right == BudVisual.Disconnected;
                 Color baseColor = key.LightTaskbar
                     ? Color.FromArgb(24, 24, 27)
                     : Color.FromArgb(255, 255, 255);
-                Color dimColor = allIdle
-                    ? Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B)
-                    : Color.FromArgb(98, baseColor.R, baseColor.G, baseColor.B);
-                Color amber = Color.FromArgb(245, 165, 36);
-                Color red = Color.FromArgb(255, 36, 46);
-
-                using var leftPath = CreateMiniBudPath(scale, mirroredRight: false);
-                using var rightPath = CreateMiniBudPath(scale, mirroredRight: true);
-                using var leftBrush = new SolidBrush(ResolveBudColor(key.Left, baseColor, dimColor, amber));
-                using var rightBrush = new SolidBrush(ResolveBudColor(key.Right, baseColor, dimColor, amber));
-
-                g.FillPath(leftBrush, leftPath);
-                g.FillPath(rightBrush, rightPath);
-
-                if (key.ShowConnectedDot)
+                Color ringColor = key.Status == RingStatus.Disconnected
+                    ? Color.FromArgb(key.LightTaskbar ? 174 : 184, baseColor.R, baseColor.G, baseColor.B)
+                    : baseColor;
+                Color dotColor = key.Status switch
                 {
-                    float r = 2.85f * scale;
-                    float cx = 12f * scale;
-                    float cy = 20.1f * scale;
-                    using var dotBrush = new SolidBrush(red);
-                    g.FillEllipse(dotBrush, cx - r, cy - r, r * 2f, r * 2f);
-                }
+                    RingStatus.Low => Color.FromArgb(245, 165, 36),
+                    RingStatus.Connected => Color.FromArgb(255, 36, 46),
+                    _ => Color.FromArgb(128, ringColor.R, ringColor.G, ringColor.B)
+                };
+
+                float cx = 12f * scale;
+                float cy = 12f * scale;
+                float ringRadius = 8.6f * scale;
+                float strokeWidth = 4.2f * scale;
+                using var ringPen = new Pen(ringColor, strokeWidth);
+                g.DrawEllipse(ringPen, cx - ringRadius, cy - ringRadius, ringRadius * 2f, ringRadius * 2f);
+
+                float dotRadius = (key.Status == RingStatus.Disconnected ? 2.2f : 4.0f) * scale;
+                using var dotBrush = new SolidBrush(dotColor);
+                g.FillEllipse(dotBrush, cx - dotRadius, cy - dotRadius, dotRadius * 2f, dotRadius * 2f);
             }
 
             return CreateDibIconFromBitmap(bmp);
@@ -238,43 +224,6 @@ public sealed class TrayManager : IDisposable
         {
             return (Icon)_fallbackIcon.Clone();
         }
-    }
-
-    private static Color ResolveBudColor(BudVisual state, Color normal, Color dimmed, Color amber) => state switch
-    {
-        BudVisual.Low => amber,
-        BudVisual.Disconnected => dimmed,
-        _ => normal
-    };
-
-    /// <summary>
-    /// Exact vector geometry matching Option 17 ("Dual Solid Mini-Buds") in a 24×24 viewBox,
-    /// with stems lifted slightly so the live status dot stays bold and crisp at 16–20 px.
-    /// </summary>
-    private static GraphicsPath CreateMiniBudPath(float s, bool mirroredRight)
-    {
-        float X(float x) => (mirroredRight ? 24f - x : x) * s;
-        float Y(float y) => y * s;
-
-        var path = new GraphicsPath();
-        path.AddBezier(X(8.8f), Y(4.6f), X(6.6f), Y(4.6f), X(4.9f), Y(6.3f), X(4.9f), Y(8.4f));
-        path.AddBezier(X(4.9f), Y(8.4f), X(4.9f), Y(9.8f), X(5.7f), Y(11.0f), X(6.9f), Y(11.6f));
-        path.AddLine(X(6.9f), Y(11.6f), X(6.9f), Y(16.0f));
-
-        if (!mirroredRight)
-        {
-            path.AddArc(6.9f * s, 14.5f * s, 3.0f * s, 3.0f * s, 180f, -180f);
-        }
-        else
-        {
-            path.AddArc(14.1f * s, 14.5f * s, 3.0f * s, 3.0f * s, 0f, 180f);
-        }
-
-        path.AddLine(X(9.9f), Y(16.0f), X(9.9f), Y(12.0f));
-        path.AddBezier(X(9.9f), Y(12.0f), X(10.7f), Y(11.6f), X(11.2f), Y(10.8f), X(11.2f), Y(9.8f));
-        path.AddBezier(X(11.2f), Y(9.8f), X(11.2f), Y(6.9f), X(10.2f), Y(4.6f), X(8.8f), Y(4.6f));
-        path.CloseFigure();
-        return path;
     }
 
     /// <summary>

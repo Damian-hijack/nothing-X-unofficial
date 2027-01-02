@@ -63,7 +63,7 @@
   let isPortableMode = true;
   let isDeveloperMode = false;
   let logsLoaded = false;
-  let appVersion = "1.3.6";
+  let appVersion = "1.3.7";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;
@@ -236,13 +236,15 @@
 
   function renderBattery() {
     const grid = document.getElementById("batteryGrid");
-    const bat = state.battery || {};
-    const units = bat.stereo && bat.stereo.connected
+    const connected = !!state.isConnected;
+    const bat = connected ? (state.battery || {}) : {};
+    const emptyUnit = { level: 0, connected: false, isCharging: false };
+    const units = connected && bat.stereo && bat.stereo.connected
       ? [{ label: "Headphones", unit: bat.stereo }]
       : [
-          { label: "Left", unit: bat.left || { level: 0, connected: false, isCharging: false } },
-          { label: "Case", unit: bat.case || { level: 0, connected: false, isCharging: false } },
-          { label: "Right", unit: bat.right || { level: 0, connected: false, isCharging: false } },
+          { label: "Left", unit: connected && bat.left ? bat.left : emptyUnit },
+          { label: "Case", unit: connected && bat.case ? bat.case : emptyUnit },
+          { label: "Right", unit: connected && bat.right ? bat.right : emptyUnit },
         ];
 
     const circ = 2 * Math.PI * 30;
@@ -263,10 +265,10 @@
       </div>`;
     }).join("");
 
-    document.getElementById("batUpdated").textContent = state.isConnected ? "LIVE" : "OFFLINE";
+    document.getElementById("batUpdated").textContent = connected ? "LIVE" : "OFFLINE";
 
     const hint = document.getElementById("singleBudHint");
-    if (bat.singleBudInCaseHint) {
+    if (connected && bat.singleBudInCaseHint) {
       hint.textContent = bat.singleBudInCaseHint;
       hint.classList.remove("hidden");
     } else {

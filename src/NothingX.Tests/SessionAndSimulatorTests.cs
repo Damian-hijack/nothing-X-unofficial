@@ -276,6 +276,26 @@ public class SessionAndSimulatorTests
         }
     }
 
+    [Fact]
+    public async Task DisconnectAsync_ClearsBatteryState()
+    {
+        var settings = new AppSettings();
+        await using var session = new NothingDeviceSession(settings);
+        session.AttachTransport(new TrackingTransport(isConnected: true));
+        session.State.IsConnected = true;
+        session.State.Battery = new BatteryState(
+            new BatteryUnit(85, false, true),
+            new BatteryUnit(90, false, true),
+            new BatteryUnit(60, true, true),
+            BatteryUnit.Disconnected);
+
+        await session.DisconnectAsync();
+
+        Assert.False(session.State.IsConnected);
+        Assert.Equal(BatteryState.Empty, session.State.Battery);
+        Assert.Null(session.State.Battery.SingleBudInCaseHint);
+    }
+
     private sealed class TrackingTransport : INothingTransport
     {
         private readonly Func<Task>? _onConnect;

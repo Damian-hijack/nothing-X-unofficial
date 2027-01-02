@@ -200,6 +200,7 @@ public sealed class NothingDeviceSession : IAsyncDisposable
         State.MacAddress = _transport.ConnectedMacAddress ?? device.MacAddress;
         State.Profile = DeviceCatalog.Resolve(null, null, State.DeviceName);
         State.ProfileId = State.Profile.Id;
+        State.Battery = BatteryState.Empty;
         ResetDualState();
         NotifyStateChanged();
 
@@ -964,6 +965,7 @@ public sealed class NothingDeviceSession : IAsyncDisposable
         AddLog("CLOSE", reason, "");
         State.IsConnected = false;
         State.ConnectionStatus = reason;
+        State.Battery = BatteryState.Empty;
         State.IsRingingLeft = false;
         State.IsRingingRight = false;
         State.IsRingingHeadphone = false;

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.6</strong></a> ·
+  <a href="https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest"><strong>Download v1.3.7</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/"><strong>Try the Web Preview</strong></a> ·
   <a href="https://damian-hijack.github.io/nothing-X-unofficial/tray-preview.html"><strong>Tray Popup Preview</strong></a> ·
   <a href="#supported-devices"><strong>Supported Devices</strong></a>
@@ -32,7 +32,7 @@ I made this so I wouldn't have to keep grabbing my phone just to switch ANC, che
 
 ### System tray popup
 
-Right-click or left-click the tray icon next to the clock to check L/C/R battery, switch ANC modes, cycle your EQ preset, toggle Low Latency / In-Ear Detection / Spatial Audio / Dual Connection, or ring misplaced earbuds without opening the full window. The tiny dot on the tray icon turns red when connected and amber when battery drops to 20% or below.
+Right-click or left-click the tray icon next to the clock to check L/C/R battery, switch ANC modes, cycle your EQ preset, toggle Low Latency / In-Ear Detection / Spatial Audio / Dual Connection, or ring misplaced earbuds without opening the full window. The tray icon uses a bold Nothing-style ring that matches your taskbar theme — its center dot lights up red when connected, turns amber if battery drops to 20% or below, and dims cleanly when disconnected.
 
 | Dark Mode | Light Mode |
 | :---: | :---: |
@@ -55,7 +55,7 @@ Every button in the app controls something that actually works over Bluetooth SP
 
 ---
 
-## Downloads (v1.3.6)
+## Downloads (v1.3.7)
 
 Grab the latest build from the **[Releases page](https://github.com/Damian-hijack/nothing-X-unofficial/releases/latest)**:
 

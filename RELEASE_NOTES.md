@@ -1,11 +1,8 @@
-Small bug-fix release (**v1.3.6**) to smooth out two annoying things with startup and the system tray.
+Quick update (**v1.3.7**) with a much clearer system tray icon and a fix for leftover battery readings after disconnecting.
 
-### What's fixed
-- **Startup on boot now works properly:** Fixed a few Windows quirks that could stop Nothing X from opening when you sign in. Turning on **Launch on Windows Startup** now writes a clean startup entry (with the right portable/installer flag), clears any old disabled entry stuck in Windows Startup settings, and keeps the path updated if you ever move or replace the app. If Windows blocks saving the setting for any reason, the toggle flips back instead of acting like it worked.
-- **Tray icon picks up your earbuds automatically:** Before this fix, the app didn't start watching Bluetooth until you opened the main window at least once. Now it starts listening in the background right away — even if Nothing X starts minimized in the tray — so the red dot and battery levels show up as soon as your earbuds connect.
-- **Tray icon doesn't disappear after boot:** If Nothing X starts up before the Windows taskbar finishes loading (or if Explorer restarts), the tray icon now pops right back in instead of vanishing.
-
-> **Heads-up:** After updating, flip **Launch on Windows Startup** off and back on once in **Settings** so Windows saves the fresh startup entry.
+### What's new & fixed
+- **New bold system tray icon:** Replaced the small twin-bud tray icon with a much clearer **Nothing-style ring and live center dot** (matches your dark or light Windows 11 taskbar automatically). When your earbuds connect, the center dot lights up bright red — or amber if battery drops to 20% or below. When disconnected, the ring stays easy to spot with a smaller muted center dot.
+- **Battery clears properly on disconnect:** Previously, disconnecting could leave the last battery percentages (and single-bud hint) sitting on screen. Now disconnecting clears them immediately back to `--` with empty rings until your earbuds reconnect.
 
 ### Downloads
 - **`NothingX-Portable-win-x64.exe`** — Download and run, nothing to install (everything's bundled)
