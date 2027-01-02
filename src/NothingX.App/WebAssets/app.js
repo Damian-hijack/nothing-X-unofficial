@@ -63,7 +63,7 @@
   let isPortableMode = true;
   let isDeveloperMode = false;
   let logsLoaded = false;
-  let appVersion = "1.3.7";
+  let appVersion = "1.3.8";
 
   function postWindowAction(action) {
     if (!hasWebView2) return;

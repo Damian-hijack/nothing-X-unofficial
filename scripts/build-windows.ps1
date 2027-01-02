@@ -1,6 +1,6 @@
 param(
   [switch]$SkipTests,
-  [string]$Version = "1.3.7"
+  [string]$Version = "1.3.8"
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,6 +14,7 @@ if (-not $SkipTests) {
 }
 
 $AppProj = Join-Path $Root "src\NothingX.App\NothingX.App.csproj"
+$SetupProj = Join-Path $Root "src\NothingX.Setup\NothingX.Setup.csproj"
 $IconFile = Join-Path $Root "src\NothingX.App\Assets\app.ico"
 $NsiScript = Join-Path $Root "packaging\installer\NothingX.nsi"
 $VersionQuad = "$Version.0"
@@ -60,37 +61,76 @@ $ArtifactFiles += $LiteZip
 
 $Makensis = Get-Command makensis -ErrorAction SilentlyContinue
 if ($Makensis) {
-  Write-Host "Building NSIS Standalone Installer (self-contained)..." -ForegroundColor Cyan
+  Write-Host "Staging shared self-contained Full Setup payload (Concept 02 WPF UI)..." -ForegroundColor Cyan
+  $StageFull = Join-Path $Dist "setup-stage-full"
+  $StageUiFull = Join-Path $Dist "setup-ui-full"
+  if (Test-Path $StageFull) { Remove-Item -Recurse -Force $StageFull }
+  if (Test-Path $StageUiFull) { Remove-Item -Recurse -Force $StageUiFull }
+
+  dotnet publish $AppProj `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:PublishSingleFile=false `
+    -p:Version=$Version `
+    -o $StageFull
+
+  dotnet publish $SetupProj `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:PublishSingleFile=false `
+    -p:Version=$Version `
+    -o $StageUiFull
+
+  # Merge NothingX.Setup host & deps into the shared .NET 10 runtime folder (zero duplicate runtime bloat).
+  Copy-Item (Join-Path $StageUiFull "*") $StageFull -Recurse -Force
+  Get-ChildItem $StageFull -Include *.pdb,*.xml -Recurse | Remove-Item -Force
+
+  Write-Host "Packaging NothingX-Setup-win-x64.exe (self-contained)..." -ForegroundColor Cyan
   $SetupExe = Join-Path $Dist "NothingX-Setup-win-x64.exe"
-  $SelfKb = [int][Math]::Ceiling((Get-Item (Join-Path $OutSelf "NothingX.exe")).Length / 1024)
   & $Makensis.Source `
     "-DAPP_VERSION=$Version" `
     "-DAPP_VERSION_QUAD=$VersionQuad" `
-    "-DSOURCE_EXE=$(Join-Path $OutSelf 'NothingX.exe')" `
+    "-DPAYLOAD_DIR=$StageFull" `
     "-DICON_FILE=$IconFile" `
     "-DOUT_FILE=$SetupExe" `
     "-DVARIANT_DESC=Standalone Installer" `
-    "-DESTIMATED_SIZE_KB=$SelfKb" `
+    "-DSETUP_MODE=full" `
     "-DCHECK_DOTNET=0" `
     $NsiScript
   $ArtifactFiles += $SetupExe
 
-  Write-Host "Building NSIS Lite Installer (requires .NET 10 Desktop Runtime)..." -ForegroundColor Cyan
+  Write-Host "Staging Lite Setup payload (Concept 02 WPF UI, .NET 10 Runtime)..." -ForegroundColor Cyan
+  $StageLite = Join-Path $Dist "setup-stage-lite"
+  if (Test-Path $StageLite) { Remove-Item -Recurse -Force $StageLite }
+
+  dotnet publish $SetupProj `
+    -c Release `
+    -r win-x64 `
+    --no-self-contained `
+    -p:PublishSingleFile=false `
+    -p:Version=$Version `
+    -o $StageLite
+
+  Copy-Item (Join-Path $OutLite "NothingX.exe") (Join-Path $StageLite "NothingX.exe") -Force
+  Get-ChildItem $StageLite -Include *.pdb,*.xml -Recurse | Remove-Item -Force
+
+  Write-Host "Packaging NothingX-Setup-win-x64-lite.exe..." -ForegroundColor Cyan
   $SetupLiteExe = Join-Path $Dist "NothingX-Setup-win-x64-lite.exe"
-  $LiteKb = [int][Math]::Ceiling((Get-Item (Join-Path $OutLite "NothingX.exe")).Length / 1024)
   & $Makensis.Source `
     "-DAPP_VERSION=$Version" `
     "-DAPP_VERSION_QUAD=$VersionQuad" `
-    "-DSOURCE_EXE=$(Join-Path $OutLite 'NothingX.exe')" `
+    "-DPAYLOAD_DIR=$StageLite" `
     "-DICON_FILE=$IconFile" `
     "-DOUT_FILE=$SetupLiteExe" `
     "-DVARIANT_DESC=Lite Installer (.NET 10 Runtime)" `
-    "-DESTIMATED_SIZE_KB=$LiteKb" `
+    "-DSETUP_MODE=lite" `
     "-DCHECK_DOTNET=1" `
     $NsiScript
   $ArtifactFiles += $SetupLiteExe
 } else {
-  Write-Warning "makensis not found — skipping NSIS installer EXEs. Install NSIS to build NothingX-Setup-win-x64.exe."
+  Write-Warning "makensis not found — skipping installer EXEs. Install NSIS to build NothingX-Setup-win-x64.exe."
 }
 
 Get-FileHash $ArtifactFiles -Algorithm SHA256 |
